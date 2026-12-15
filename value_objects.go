@@ -434,15 +434,54 @@ func (e EmailAddress) String() string {
 }
 
 // ToURI converts the e-mail address to an RFC 6068 mailto: [URI]
-// (EmailAddress::toUri), percent-encoding "%", "?", and "#" so reserved URI
-// delimiters in the local part cannot alter query or fragment parsing.
+// (EmailAddress::toUri), percent-encoding characters in the local part that are
+// reserved or disallowed in RFC 6068 / RFC 3986 URIs so the returned URI always
+// parses cleanly as a single valid mailto: address.
 func (e EmailAddress) ToURI() URI {
-	encoded := strings.NewReplacer(
-		"%", "%25",
-		"?", "%3F",
-		"#", "%23",
-	).Replace(e.addr)
-	return URI{raw: "mailto:" + encoded}
+	at := strings.IndexByte(e.addr, '@')
+	if at < 0 {
+		return URI{raw: "mailto:" + encodeMailtoLocalPart(e.addr)}
+	}
+	return URI{raw: "mailto:" + encodeMailtoLocalPart(e.addr[:at]) + "@" + e.addr[at+1:]}
+}
+
+// encodeMailtoLocalPart percent-encodes bytes in an email local-part that are
+// not safe unencoded in an RFC 6068 Section 2 mailto: addr-spec.
+func encodeMailtoLocalPart(local string) string {
+	const hexDigits = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(local); i++ {
+		c := local[i]
+		if isMailtoSafeLocalChar(c) {
+			if b.Len() > 0 {
+				b.WriteByte(c)
+			}
+			continue
+		}
+		if b.Len() == 0 {
+			b.Grow(len(local) + 6)
+			b.WriteString(local[:i])
+		}
+		b.WriteByte('%')
+		b.WriteByte(hexDigits[c>>4])
+		b.WriteByte(hexDigits[c&0x0f])
+	}
+	if b.Len() == 0 {
+		return local
+	}
+	return b.String()
+}
+
+func isMailtoSafeLocalChar(c byte) bool {
+	if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+		return true
+	}
+	switch c {
+	case '-', '.', '_', '~', '!', '$', '\'', '*', '+':
+		return true
+	default:
+		return false
+	}
 }
 
 // isValidEmailAddress checks standard RFC 5321/5322 email syntax matching PHP's

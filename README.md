@@ -74,7 +74,7 @@ Follows [eluceo/ical](https://github.com/markuspoerschke/iCal) 2.18.0 (commit `3
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| full | 64 | 61 | 3 | 0 | 109 | 2026-12-15 |
+| full | 64 | 58 | 6 | 0 | 109 | 2026-12-15 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-ical/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -84,7 +84,10 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - **Organizer `DIR` and `SENT-BY` quoting (`organizer-directory-and-sender`)**: `ORGANIZER` `DIR` and `SENT-BY` URI parameters are enclosed in double quotes (`DIR="..."`, `SENT-BY="..."`), matching RFC 5545 Section 3.2.
 - **Attendee `RSVP` when set to `false` (`attendee-rsvp`)**: `SetResponseNeededFromAttendee(true)` emits `RSVP=TRUE`, while `SetResponseNeededFromAttendee(false)` omits the `RSVP` parameter (whose default under RFC 5545 is `FALSE`).
 - **RFC 5545 parameter quoting (`parameter-quoting`)**: text parameters strip ASCII control characters and double quotes (`"`), and enclose values containing `:`, `;`, or `,` in double quotes without backslash-escaping. Safe parameter values without `:`, `;`, `,`, `"`, `\`, or ASCII control characters remain byte-identical.
-- **RFC 5545 / RFC 6068 encoding and strict validation**: constructors and renderers return Go `error` values inspectable with `errors.Is`, enforce RFC 5545 `[A-Za-z0-9-]+` names, reject raw CR, LF, NUL, and invalid UTF-8 in content lines, percent-encode `?`, `#`, and `%` in `EmailAddress.ToURI()`, emit `URL` as a URI value without backslash-escaping, require UTC on absolute alarm triggers, allow at most one `SENT-BY` per attendee, and reject unnamed fixed-offset `TZID`s.
+- **IANA `VTIMEZONE` onset times (`timezone-iana`)**: `NewTimeZoneFromLocation` emits each transition's `DTSTART` in pre-transition local wall time (`TZOFFSETFROM`) per RFC 5545 Section 3.6.5, treats the interval as half-open `[begin, end)`, and omits synthetic tzdata range boundaries.
+- **Event `URL` rendering (`event-url`)**: `Event.SetURL` renders `URL` as an RFC 5545 `URI` value without backslash-escaping commas or semicolons.
+- **RFC 5545 `DURATION` hours and seconds (`duration-value`)**: durations with hours and seconds but zero minutes include `0M` (for example `PT1H0M2S`) per RFC 5545 Section 3.3.6.
+- **RFC 5545 / RFC 6068 encoding and strict validation**: constructors and renderers return Go `error` values inspectable with `errors.Is`, enforce RFC 5545 `[A-Za-z0-9-]+` names, reject raw CR, LF, NUL, and invalid UTF-8 in content lines, percent-encode RFC 6068 reserved and URI-invalid local-part characters in `EmailAddress.ToURI()`, require UTC on absolute alarm triggers, allow at most one `SENT-BY` per attendee, and reject unnamed fixed-offset `TZID`s.
 
 ## Installation and configuration
 

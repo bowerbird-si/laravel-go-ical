@@ -159,10 +159,12 @@ tests = [
 [[ability]]
 id = "event-url"
 upstream = "Event::setUrl and Event::unsetUrl"
-status = "covered"
+status = "diverged"
+reason = "Event URL is rendered as an RFC 5545 URI value rather than escaped TEXT, preserving commas and semicolons verbatim."
 core = true
 tests = [
     "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestReviewHardeningEdgeCases",
     "testdata/conformance/events.json#event-summary-description-html-url",
     "testdata/conformance/events.json#event-unset-optional-fields",
 ]
@@ -468,7 +470,8 @@ tests = [
 [[ability]]
 id = "timezone-iana"
 upstream = "TimeZone::createFromPhpDateTimeZone with local start times and previous and current offsets"
-status = "covered"
+status = "diverged"
+reason = "Transition DTSTART uses the pre-transition local wall time (TZOFFSETFROM) per RFC 5545 Section 3.6.5, excludes transitions at the exact end bound, and omits synthetic tzdata range boundaries."
 core = true
 tests = [
     "conformance_test.go::TestConformanceTimeZonesMatchPHP",
@@ -578,10 +581,12 @@ tests = [
 [[ability]]
 id = "duration-value"
 upstream = "DurationValue normalizes PHP intervals, including weeks, signed intervals and zero"
-status = "covered"
+status = "diverged"
+reason = "Durations with hours and seconds but zero minutes include 0M (for example PT1H0M2S) per RFC 5545 Section 3.3.6 (matches markuspoerschke/iCal#795)."
 core = true
 tests = [
     "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "ical_test.go::TestReviewHardeningEdgeCases",
     "testdata/conformance/presentation.json#duration-30-days",
     "testdata/conformance/presentation.json#duration-negative-30-days",
     "testdata/conformance/presentation.json#duration-time-hms",

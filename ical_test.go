@@ -510,13 +510,13 @@ func TestDateTimeFactoryAndTimeZone(t *testing.T) {
 		"TZOFFSETFROM:+0100",
 		"END:STANDARD",
 		"BEGIN:DAYLIGHT",
-		"DTSTART:20200329T030000",
+		"DTSTART:20200329T020000",
 		"TZNAME:CEST",
 		"TZOFFSETTO:+0200",
 		"TZOFFSETFROM:+0100",
 		"END:DAYLIGHT",
 		"BEGIN:STANDARD",
-		"DTSTART:20201025T020000",
+		"DTSTART:20201025T030000",
 		"TZNAME:CET",
 		"TZOFFSETTO:+0100",
 		"TZOFFSETFROM:+0200",
@@ -694,12 +694,12 @@ func TestReviewHardeningEdgeCases(t *testing.T) {
 		}
 	})
 
-	t.Run("timezone range inclusive at exact transition boundary", func(t *testing.T) {
+	t.Run("timezone range excludes transition at exact end boundary and uses pre-transition DTSTART", func(t *testing.T) {
 		berlin, err := time.LoadLocation("Europe/Berlin")
 		if err != nil {
 			t.Fatal(err)
 		}
-		// 2020-03-29T01:00:00Z is the exact spring transition instant.
+		// 2020-03-29T01:00:00Z is the exact spring transition instant; half-open [begin, end) excludes it.
 		tz, err := ical.NewTimeZoneFromLocation(
 			berlin,
 			time.Date(2020, 1, 1, 0, 0, 0, 0, berlin),
@@ -708,18 +708,79 @@ func TestReviewHardeningEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := len(tz.Transitions()); got != 2 {
-			t.Fatalf("expected 2 transitions inclusive of boundary, got %d", got)
+		if got := len(tz.Transitions()); got != 1 {
+			t.Fatalf("expected 1 transition excluding exact end boundary, got %d", got)
+		}
+
+		// Full 2020 year: spring onset uses TZOFFSETFROM (+0100 -> 02:00:00), fall onset uses +0200 -> 03:00:00.
+		tzFull, err := ical.NewTimeZoneFromLocation(
+			berlin,
+			time.Date(2020, 1, 1, 0, 0, 0, 0, berlin),
+			time.Date(2021, 1, 1, 0, 0, 0, 0, berlin),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		comp, err := ical.NewTimeZoneFactory().CreateComponent(tzFull)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := comp.Render()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, "DTSTART:20200329T020000\r\n") || !strings.Contains(out, "DTSTART:20201025T030000\r\n") {
+			t.Fatalf("expected RFC 5545 pre-transition DTSTART values:\n%s", out)
 		}
 	})
 
-	t.Run("email ToURI percent-encodes reserved URI delimiters and accepts single-char TLD", func(t *testing.T) {
-		e := mustEmail(t, "a?b#c%d@example.com")
-		if got, want := e.ToURI().String(), "mailto:a%3Fb%23c%25d@example.com"; got != want {
-			t.Fatalf("ToURI() = %q, want %q", got, want)
+	t.Run("email ToURI percent-encodes RFC 6068 reserved and URI-invalid local chars", func(t *testing.T) {
+		cases := []struct {
+			addr string
+			want string
+		}{
+			{"a?b#c%d@example.com", "mailto:a%3Fb%23c%25d@example.com"},
+			{"a/b&c=d@example.com", "mailto:a%2Fb%26c%3Dd@example.com"},
+			{"a|b^c{d}e`f@example.com", "mailto:a%7Cb%5Ec%7Bd%7De%60f@example.com"},
+			{"john.doe+tag@sub.example.com", "mailto:john.doe+tag@sub.example.com"},
+			{"x@y.z", "mailto:x@y.z"},
 		}
-		if _, err := ical.NewEmailAddress("x@y.z"); err != nil {
-			t.Fatalf("expected x@y.z to be accepted like PHP FILTER_VALIDATE_EMAIL, got %v", err)
+		for _, tc := range cases {
+			e := mustEmail(t, tc.addr)
+			got := e.ToURI().String()
+			if got != tc.want {
+				t.Errorf("NewEmailAddress(%q).ToURI() = %q, want %q", tc.addr, got, tc.want)
+			}
+			if _, err := ical.NewURI(got); err != nil {
+				t.Errorf("NewURI(%q) rejected ToURI output: %v", got, err)
+			}
+		}
+		// Every permitted local-part punctuation character must yield a valid URI.
+		allSpecial := mustEmail(t, "a.!#$%&'*+-/=?^_`{|}~b@example.com")
+		if _, err := ical.NewURI(allSpecial.ToURI().String()); err != nil {
+			t.Fatalf("ToURI() with all local-part punctuation failed NewURI: %v (%s)", err, allSpecial.ToURI())
+		}
+	})
+
+	t.Run("duration emits explicit 0M between hours and seconds per RFC 5545 Section 3.3.6", func(t *testing.T) {
+		d1, err := ical.NewDuration(0, 1, 0, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := ical.NewDurationValue(d1).String(); got != "PT1H0M2S" {
+			t.Fatalf("DurationValue(1h2s) = %q, want PT1H0M2S", got)
+		}
+		d2, err := ical.NewDuration(1, 1, 0, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := ical.NewDurationValue(d2).String(); got != "P1DT1H0M2S" {
+			t.Fatalf("DurationValue(1d1h2s) = %q, want P1DT1H0M2S", got)
+		}
+		d3 := d1
+		d3.Negative = true
+		if got := ical.NewDurationValue(d3).String(); got != "-PT1H0M2S" {
+			t.Fatalf("DurationValue(-1h2s) = %q, want -PT1H0M2S", got)
 		}
 	})
 

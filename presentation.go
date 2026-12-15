@@ -290,7 +290,7 @@ func (v DurationValue) String() string {
 			b.WriteString(strconv.Itoa(hours))
 			b.WriteByte('H')
 		}
-		if minutes > 0 {
+		if minutes > 0 || (hours > 0 && seconds > 0) {
 			b.WriteString(strconv.Itoa(minutes))
 			b.WriteByte('M')
 		}

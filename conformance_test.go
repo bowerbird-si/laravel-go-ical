@@ -169,12 +169,31 @@ func TestConformanceCalendarsMatchPHP(t *testing.T) {
 		t.Fatal(err)
 	}
 	ttl1h := mustDuration(t, "PT1H")
-	check("calendar-full-with-timezone", ical.NewCalendar(ev).
-		SetProductIdentifier("-//example.org/events//1.0/EN").
-		SetCalName("Engineering Syncs").
-		SetCalDescription("Weekly architecture reviews").
-		SetPublishedTTL(&ttl1h).
-		AddTimeZone(tz))
+	// calendar-full-with-timezone: PHP emits post-transition DTSTART for Europe/Berlin 2026;
+	// Go diverges to RFC 5545 Section 3.6.5 pre-transition local wall time (TZOFFSETFROM).
+	{
+		seen["calendar-full-with-timezone"] = true
+		phpRef := decodeFixtureString(t, fixtures["calendar-full-with-timezone"], "calendar-full-with-timezone")
+		if !strings.Contains(phpRef, "DTSTART:20260329T030000\r\n") || !strings.Contains(phpRef, "DTSTART:20261025T020000\r\n") {
+			t.Fatalf("unexpected PHP reference fixture for calendar-full-with-timezone:\n%s", phpRef)
+		}
+		want := strings.NewReplacer(
+			"DTSTART:20260329T030000\r\n", "DTSTART:20260329T020000\r\n",
+			"DTSTART:20261025T020000\r\n", "DTSTART:20261025T030000\r\n",
+		).Replace(phpRef)
+		got, err := ical.RenderCalendar(ical.NewCalendar(ev).
+			SetProductIdentifier("-//example.org/events//1.0/EN").
+			SetCalName("Engineering Syncs").
+			SetCalDescription("Weekly architecture reviews").
+			SetPublishedTTL(&ttl1h).
+			AddTimeZone(tz))
+		if err != nil {
+			t.Fatalf("case calendar-full-with-timezone: RenderCalendar: %v", err)
+		}
+		if got != want {
+			t.Fatalf("case calendar-full-with-timezone mismatch:\ngot:\n%q\nwant:\n%q", got, want)
+		}
+	}
 
 	assertAllCasesCovered(t, "calendars.json", fixtures, seen)
 }
@@ -503,15 +522,43 @@ func TestConformanceTimeZonesMatchPHP(t *testing.T) {
 	})
 	check("timezone-manual-transitions", manual)
 
+	// IANA timezone fixtures: PHP eluceo/ical 2.18.0 emits post-transition DTSTART;
+	// Go diverges to RFC 5545 Section 3.6.5 pre-transition local wall time (TZOFFSETFROM).
 	for _, tc := range []struct {
-		id   string
-		tzid string
+		id           string
+		tzid         string
+		replacements []string
 	}{
-		{"timezone-iana-europe-berlin-2020", "Europe/Berlin"},
-		{"timezone-iana-america-new-york-2020", "America/New_York"},
-		{"timezone-iana-asia-kolkata-2020", "Asia/Kolkata"},
-		{"timezone-iana-australia-lord-howe-2020", "Australia/Lord_Howe"},
+		{
+			id:   "timezone-iana-europe-berlin-2020",
+			tzid: "Europe/Berlin",
+			replacements: []string{
+				"DTSTART:20200329T030000\r\n", "DTSTART:20200329T020000\r\n",
+				"DTSTART:20201025T020000\r\n", "DTSTART:20201025T030000\r\n",
+			},
+		},
+		{
+			id:   "timezone-iana-america-new-york-2020",
+			tzid: "America/New_York",
+			replacements: []string{
+				"DTSTART:20200308T030000\r\n", "DTSTART:20200308T020000\r\n",
+				"DTSTART:20201101T010000\r\n", "DTSTART:20201101T020000\r\n",
+			},
+		},
+		{
+			id:   "timezone-iana-asia-kolkata-2020",
+			tzid: "Asia/Kolkata",
+		},
+		{
+			id:   "timezone-iana-australia-lord-howe-2020",
+			tzid: "Australia/Lord_Howe",
+			replacements: []string{
+				"DTSTART:20200405T013000\r\n", "DTSTART:20200405T020000\r\n",
+				"DTSTART:20201004T023000\r\n", "DTSTART:20201004T020000\r\n",
+			},
+		},
 	} {
+		seen[tc.id] = true
 		loc := mustLoc(t, tc.tzid)
 		tz, err := ical.NewTimeZoneFromLocation(
 			loc,
@@ -521,7 +568,27 @@ func TestConformanceTimeZonesMatchPHP(t *testing.T) {
 		if err != nil {
 			t.Fatalf("case %s: NewTimeZoneFromLocation: %v", tc.id, err)
 		}
-		check(tc.id, tz)
+		comp, err := tzf.CreateComponent(tz)
+		if err != nil {
+			t.Fatalf("case %s: CreateComponent: %v", tc.id, err)
+		}
+		got, err := comp.Render()
+		if err != nil {
+			t.Fatalf("case %s: Render: %v", tc.id, err)
+		}
+		phpRef := decodeFixtureString(t, fixtures[tc.id], tc.id)
+		for i := 0; i < len(tc.replacements); i += 2 {
+			if !strings.Contains(phpRef, tc.replacements[i]) {
+				t.Fatalf("case %s: unexpected PHP reference fixture missing %q:\n%s", tc.id, tc.replacements[i], phpRef)
+			}
+		}
+		want := phpRef
+		if len(tc.replacements) > 0 {
+			want = strings.NewReplacer(tc.replacements...).Replace(phpRef)
+		}
+		if got != want {
+			t.Fatalf("case %s mismatch:\ngot:\n%q\nwant:\n%q", tc.id, got, want)
+		}
 	}
 
 	assertAllCasesCovered(t, "timezones.json", fixtures, seen)

@@ -1,10 +1,17 @@
 package laravelical_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net/http"
+	netmail "net/mail"
 	"strings"
 	"testing"
 	"time"
@@ -160,6 +167,31 @@ func TestMethodSyncAndConflictRejection(t *testing.T) {
 	if strings.Count(string(okRes.Body), "METHOD:CANCEL\r\n") != 1 {
 		t.Fatalf("expected single METHOD:CANCEL property:\n%s", okRes.Body)
 	}
+
+	// Matching first METHOD followed by a conflicting second METHOD must be rejected.
+	reqProp, err := ical.NewProperty("METHOD", ical.NewTextValue(laravelical.MethodRequest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mixedComp := comp.WithProperty(reqProp).WithProperty(cancelProp)
+	if _, err := laravelical.ComponentResponse(mixedComp, laravelical.WithCalendarMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument for matching-first conflicting METHOD, got %v", err)
+	}
+	if _, err := laravelical.ComponentResponse(mixedComp, laravelical.WithMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument for matching-first conflicting WithMethod, got %v", err)
+	}
+	if _, err := laravelical.ComponentAttachment(mixedComp, "invite.ics", laravelical.WithAttachmentMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument for matching-first conflicting mail METHOD, got %v", err)
+	}
+
+	// Duplicate identical METHOD properties must also be rejected per RFC 5545 Section 3.6.
+	dupComp := comp.WithProperty(reqProp).WithProperty(reqProp)
+	if _, err := laravelical.ComponentResponse(dupComp, laravelical.WithCalendarMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument for duplicate METHOD, got %v", err)
+	}
+	if _, err := laravelical.ComponentAttachment(dupComp, "invite.ics", laravelical.WithAttachmentCalendarMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument for duplicate mail METHOD, got %v", err)
+	}
 }
 
 func TestMailEmailMIMERoundTrip(t *testing.T) {
@@ -169,6 +201,10 @@ func TestMailEmailMIMERoundTrip(t *testing.T) {
 		"réunion.ics",
 		laravelical.WithAttachmentCalendarMethod(laravelical.MethodRequest),
 	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPayload, err := att.Read(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,12 +219,64 @@ func TestMailEmailMIMERoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("email.MIME: %v", err)
 	}
-	mimeStr := string(rawMIME)
-	if !strings.Contains(mimeStr, "text/calendar") || !strings.Contains(mimeStr, "method=REQUEST") {
-		t.Fatalf("expected text/calendar with method=REQUEST in MIME:\n%s", mimeStr)
+
+	msg, err := netmail.ReadMessage(bytes.NewReader(rawMIME))
+	if err != nil {
+		t.Fatalf("netmail.ReadMessage: %v", err)
 	}
-	if !strings.Contains(mimeStr, "utf-8''r%C3%A9union.ics") && !strings.Contains(mimeStr, "UTF-8''r%C3%A9union.ics") {
-		t.Fatalf("expected RFC 2231 Unicode filename in MIME:\n%s", mimeStr)
+	mediaType, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatalf("ParseMediaType(root): %v", err)
+	}
+	if !strings.HasPrefix(mediaType, "multipart/") {
+		t.Fatalf("expected multipart message, got %q", mediaType)
+	}
+
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	foundCalendar := false
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatalf("multipart NextPart: %v", err)
+		}
+		partType, partParams, err := mime.ParseMediaType(part.Header.Get("Content-Type"))
+		if err != nil {
+			t.Fatalf("ParseMediaType(part): %v", err)
+		}
+		if partType != "text/calendar" {
+			continue
+		}
+		foundCalendar = true
+		if got := partParams["method"]; got != laravelical.MethodRequest {
+			t.Fatalf("MIME part method = %q, want %q", got, laravelical.MethodRequest)
+		}
+		_, dispParams, err := mime.ParseMediaType(part.Header.Get("Content-Disposition"))
+		if err != nil {
+			t.Fatalf("ParseMediaType(Content-Disposition): %v", err)
+		}
+		if got := dispParams["filename"]; got != "réunion.ics" {
+			t.Fatalf("decoded MIME filename = %q, want %q", got, "réunion.ics")
+		}
+		var reader io.Reader = part
+		switch strings.ToLower(strings.TrimSpace(part.Header.Get("Content-Transfer-Encoding"))) {
+		case "base64":
+			reader = base64.NewDecoder(base64.StdEncoding, part)
+		case "quoted-printable":
+			reader = quotedprintable.NewReader(part)
+		}
+		gotPayload, err := io.ReadAll(reader)
+		if err != nil {
+			t.Fatalf("read decoded MIME calendar payload: %v", err)
+		}
+		if !bytes.Equal(gotPayload, wantPayload) {
+			t.Fatalf("decoded MIME payload mismatch:\ngot:\n%q\nwant:\n%q", gotPayload, wantPayload)
+		}
+	}
+	if !foundCalendar {
+		t.Fatalf("no text/calendar attachment part found in MIME:\n%s", rawMIME)
 	}
 }
 

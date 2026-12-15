@@ -216,17 +216,25 @@ func (s *Service) buildCalendarComponent(
 }
 
 func syncMethodProperty(comp *ical.Component, method string) (*ical.Component, error) {
+	found := 0
 	for _, p := range comp.Properties() {
-		if p.Name() == "METHOD" {
-			existing := ""
-			if p.Value() != nil {
-				existing = strings.ToUpper(strings.TrimSpace(p.Value().String()))
-			}
-			if existing != method {
-				return nil, fmt.Errorf("%w: calendar METHOD %q conflicts with requested method %q", ical.ErrInvalidArgument, existing, method)
-			}
-			return comp, nil
+		if p.Name() != "METHOD" {
+			continue
 		}
+		found++
+		existing := ""
+		if p.Value() != nil {
+			existing = strings.ToUpper(strings.TrimSpace(p.Value().String()))
+		}
+		if existing != method {
+			return nil, fmt.Errorf("%w: calendar METHOD %q conflicts with requested method %q", ical.ErrInvalidArgument, existing, method)
+		}
+		if found > 1 {
+			return nil, fmt.Errorf("%w: calendar contains multiple METHOD properties", ical.ErrInvalidArgument)
+		}
+	}
+	if found == 1 {
+		return comp, nil
 	}
 	prop, err := ical.NewProperty("METHOD", ical.NewTextValue(method))
 	if err != nil {
