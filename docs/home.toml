@@ -1,0 +1,74 @@
+tagline = "Go port of eluceo/ical: RFC 5545 iCalendar domain model, presentation renderer, and Laravel response and mail helpers."
+lead = "Generates RFC 5545 iCalendar documents matching eluceo/ical 2.18.0 with a stdlib-only Go core, UTF-8-safe 75-octet folding, VTIMEZONE transition generation, strict parameter quoting, CRLF injection guards, and Laravel for Go HTTP response and mail attachment helpers."
+install = "go get github.com/bowerbird-si/laravel-go-ical"
+
+[[feature]]
+title = "Complete RFC 5545 domain model"
+text = "Build Calendar, Event, TimeZone, Alarm, Attendee, Organizer, Location, Attachment, and SingleDay, MultiDay, or TimeSpan occurrences with typed Go value objects."
+
+[[feature]]
+title = "UTF-8-safe 75-octet folding"
+text = "ContentLine folds long lines at 75 octets on complete UTF-8 rune boundaries with CRLF endings, matching RFC 5545 Section 3.1."
+
+[[feature]]
+title = "Automatic VTIMEZONE transitions"
+text = "NewTimeZoneFromLocation extracts STANDARD and DAYLIGHT transitions for any IANA *time.Location using Go's ZoneBounds."
+
+[[feature]]
+title = "CRLF and parameter injection guards"
+text = "Validates RFC 5545 identifiers, escapes text values, strips control characters and quotes, and applies strict RFC 5545 parameter quoting."
+
+[[feature]]
+title = "Streaming feeds and custom properties"
+text = "Stream large calendars lazily with EventsGenerator and attach RRULE, EXDATE, TRANSP, or X-* properties through factory customizer hooks."
+
+[[feature]]
+title = "Laravel for Go v0.3.0 adapter"
+text = "laravelical provides text/calendar HTTP responses, safe RFC 6266 downloads, and go.laravel.com/mail invite attachments with iTIP methods."
+
+[[example]]
+title = "Render an event with a named timezone"
+text = "Create a typed TimeSpan event and render folded CRLF output with zero external dependencies."
+lang = "go"
+code = '''
+start := time.Date(2030, time.December, 24, 12, 15, 0, 0, time.UTC)
+end := time.Date(2030, time.December, 24, 13, 45, 0, 0, time.UTC)
+
+event := ical.NewEvent(
+	ical.WithUID(ical.NewUniqueIdentifier("event-1")),
+	ical.WithClock(func() time.Time { return start }),
+).
+	SetSummary("Release planning").
+	SetOccurrence(ical.NewTimeSpan(
+		ical.NewDateTime(start, true),
+		ical.NewDateTime(end, true),
+	))
+
+ics, err := ical.RenderCalendar(ical.NewCalendar(event))
+'''
+
+[[example]]
+title = "Serve a downloadable .ics feed in Laravel for Go"
+text = "laravelical.Download sets text/calendar, nosniff, and safe RFC 6266 headers."
+lang = "go"
+code = '''
+route.Get("/calendar/team.ics", func(r *web.Request) *web.Response {
+	res, err := laravelical.From(r).Download(calendar, "team.ics")
+	if err != nil {
+		return web.Fail(err)
+	}
+	return res
+})
+'''
+
+[[example]]
+title = "Attach a calendar invite to a Laravel email"
+text = "Create an in-memory mail.Attachment with MIME method=REQUEST and matching VCALENDAR METHOD."
+lang = "go"
+code = '''
+att, err := laravelical.MailAttachment(
+	calendar,
+	"invite.ics",
+	laravelical.WithAttachmentCalendarMethod(laravelical.MethodRequest),
+)
+'''

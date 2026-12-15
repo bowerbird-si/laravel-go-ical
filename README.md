@@ -98,7 +98,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-ical/blob/main/docs/i
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-25 tests · 0 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+29 tests · 0 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
