@@ -121,6 +121,15 @@ func TestConformanceCalendarsMatchPHP(t *testing.T) {
 	})
 	check("calendar-events-generator", ical.NewCalendarWithEvents(gen))
 
+	// calendar-stored-events-order
+	stored1 := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("stored-1"))).
+		Touch(ical.NewTimestamp(mustTime(t, "2006-01-02 15:04:05", "2026-01-02 15:00:00", "UTC"))).
+		SetOccurrence(ical.NewSingleDay(ical.NewDate(mustTime(t, "2006-01-02", "2026-01-02", "UTC"))))
+	stored2 := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("stored-2"))).
+		Touch(ical.NewTimestamp(mustTime(t, "2006-01-02 15:04:05", "2026-01-01 15:00:00", "UTC"))).
+		SetOccurrence(ical.NewSingleDay(ical.NewDate(mustTime(t, "2006-01-02", "2026-01-01", "UTC"))))
+	check("calendar-stored-events-order", ical.NewCalendar().AddEvent(stored1).AddEvent(stored2))
+
 	// calendar-full-with-timezone
 	berlin := mustLoc(t, "Europe/Berlin")
 	lastMod := ical.NewTimestamp(mustTime(t, "2006-01-02 15:04:05", "2026-03-02 10:00:00", "UTC"))

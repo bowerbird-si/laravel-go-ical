@@ -12,8 +12,8 @@ url = "https://github.com/markuspoerschke/iCal"
 [fixtures]
 # The fixtures come from their owner, the Rust port of eluceo/ical.
 # `scripts/kit parity sync` copies them into `path`; ability ids are shared.
-count = 109
-source = "github.com/bowerbird-si/laravel-rust-ical@d0dee5b558784a5a734819b7c3356655a87fd12c:conformance/fixtures"
+count = 110
+source = "github.com/bowerbird-si/laravel-rust-ical@34771ddffe3cd7a703950deef164300ee692b2c0:conformance/fixtures"
 path = "testdata/conformance"
 
 [parity]
@@ -78,6 +78,7 @@ core = true
 tests = [
     "conformance_test.go::TestConformanceCalendarsMatchPHP",
     "ical_test.go::TestCalendarAddEventClearingAndImmutability",
+    "testdata/conformance/calendars.json#calendar-stored-events-order",
     "testdata/conformance/calendars.json#calendar-full-with-timezone",
 ]
 
@@ -497,10 +498,12 @@ tests = [
 [[ability]]
 id = "email-address"
 upstream = "EmailAddress validation and mailto URI conversion"
-status = "covered"
+status = "diverged"
+reason = "Percent-encodes RFC 6068 reserved and RFC 3986 invalid local-part characters in mailto URIs."
 core = true
 tests = [
     "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "ical_test.go::TestReviewHardeningEdgeCases",
     "testdata/conformance/validation.json#email-valid",
     "testdata/conformance/validation.json#email-valid-plus-subdomain",
     "testdata/conformance/validation.json#email-invalid-double-at",
@@ -511,10 +514,12 @@ tests = [
 [[ability]]
 id = "uri-validation"
 upstream = "Uri supports absolute schemes and rejects malformed URI input"
-status = "covered"
+status = "diverged"
+reason = "Enforces RFC 3986 URI character restrictions and non-empty hosts for URIs with an explicit authority."
 core = true
 tests = [
     "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "ical_test.go::TestReviewHardeningEdgeCases",
     "testdata/conformance/validation.json#uri-valid-https",
     "testdata/conformance/validation.json#uri-valid-custom-scheme",
     "testdata/conformance/validation.json#uri-valid-ldap",
