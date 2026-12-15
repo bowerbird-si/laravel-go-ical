@@ -1,0 +1,307 @@
+package laravelical
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"go.laravel.com/web"
+
+	"github.com/bowerbird-si/laravel-go-ical"
+)
+
+// ResponseOption configures [Response], [Download], [ComponentResponse], and
+// [DownloadComponent].
+type ResponseOption func(*responseConfig)
+
+type responseConfig struct {
+	factory        *ical.CalendarFactory
+	method         string
+	calendarMethod bool
+	disposition    string
+	filename       string
+}
+
+// WithFactory overrides the [*ical.CalendarFactory] used to render a calendar.
+func WithFactory(factory *ical.CalendarFactory) ResponseOption {
+	return func(c *responseConfig) {
+		c.factory = factory
+	}
+}
+
+// WithMethod adds a validated RFC 5546 method parameter (for example "PUBLISH"
+// or "REQUEST") to the text/calendar Content-Type header.
+func WithMethod(method string) ResponseOption {
+	return func(c *responseConfig) {
+		c.method = method
+	}
+}
+
+// WithCalendarMethod sets the Content-Type method parameter and also appends a
+// METHOD property to the rendered VCALENDAR component when not already present.
+func WithCalendarMethod(method string) ResponseOption {
+	return func(c *responseConfig) {
+		c.method = method
+		c.calendarMethod = true
+	}
+}
+
+// WithFilename sets Content-Disposition to attachment with filename.
+func WithFilename(filename string) ResponseOption {
+	return func(c *responseConfig) {
+		c.disposition = "attachment"
+		c.filename = filename
+	}
+}
+
+// WithInlineDisposition sets Content-Disposition to inline with filename.
+func WithInlineDisposition(filename string) ResponseOption {
+	return func(c *responseConfig) {
+		c.disposition = "inline"
+		c.filename = filename
+	}
+}
+
+// Response renders cal into a 200 OK [*web.Response] with Content-Type
+// "text/calendar; charset=utf-8" and "X-Content-Type-Options: nosniff".
+func Response(cal *ical.Calendar, opts ...ResponseOption) (*web.Response, error) {
+	return (&Service{config: DefaultConfig()}).Response(cal, opts...)
+}
+
+// Download renders cal into an attachment [*web.Response] with Content-Type
+// "text/calendar; charset=utf-8", a safe RFC 6266 Content-Disposition header
+// for filename, and "X-Content-Type-Options: nosniff".
+func Download(cal *ical.Calendar, filename string, opts ...ResponseOption) (*web.Response, error) {
+	return (&Service{config: DefaultConfig()}).Download(cal, filename, opts...)
+}
+
+// ComponentResponse renders a pre-built [*ical.Component] into a 200 OK
+// text/calendar [*web.Response].
+func ComponentResponse(comp *ical.Component, opts ...ResponseOption) (*web.Response, error) {
+	return (&Service{config: DefaultConfig()}).ComponentResponse(comp, opts...)
+}
+
+// DownloadComponent renders a pre-built [*ical.Component] into a text/calendar
+// attachment [*web.Response].
+func DownloadComponent(comp *ical.Component, filename string, opts ...ResponseOption) (*web.Response, error) {
+	return (&Service{config: DefaultConfig()}).DownloadComponent(comp, filename, opts...)
+}
+
+// Response renders cal using the service's defaults and any per-call options.
+func (s *Service) Response(cal *ical.Calendar, opts ...ResponseOption) (*web.Response, error) {
+	if cal == nil {
+		return nil, fmt.Errorf("%w: nil calendar", ical.ErrInvalidArgument)
+	}
+	cfg, err := s.resolveResponseConfig(opts)
+	if err != nil {
+		return nil, err
+	}
+	comp, err := s.buildCalendarComponent(cal, cfg.factory, cfg.method, cfg.calendarMethod)
+	if err != nil {
+		return nil, err
+	}
+	return buildResponse(comp, cfg)
+}
+
+// Download renders cal as a file download using the service's defaults.
+func (s *Service) Download(cal *ical.Calendar, filename string, opts ...ResponseOption) (*web.Response, error) {
+	if filename == "" {
+		return nil, fmt.Errorf("%w: empty download filename", ical.ErrInvalidArgument)
+	}
+	all := make([]ResponseOption, 0, len(opts)+1)
+	all = append(all, WithFilename(filename))
+	all = append(all, opts...)
+	return s.Response(cal, all...)
+}
+
+// ComponentResponse renders comp as a text/calendar [*web.Response].
+func (s *Service) ComponentResponse(comp *ical.Component, opts ...ResponseOption) (*web.Response, error) {
+	if comp == nil {
+		return nil, fmt.Errorf("%w: nil component", ical.ErrInvalidArgument)
+	}
+	cfg, err := s.resolveResponseConfig(opts)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.calendarMethod && cfg.method != "" {
+		comp, err = ensureMethodProperty(comp, cfg.method)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return buildResponse(comp, cfg)
+}
+
+// DownloadComponent renders comp as a text/calendar file download.
+func (s *Service) DownloadComponent(comp *ical.Component, filename string, opts ...ResponseOption) (*web.Response, error) {
+	if filename == "" {
+		return nil, fmt.Errorf("%w: empty download filename", ical.ErrInvalidArgument)
+	}
+	all := make([]ResponseOption, 0, len(opts)+1)
+	all = append(all, WithFilename(filename))
+	all = append(all, opts...)
+	return s.ComponentResponse(comp, all...)
+}
+
+func (s *Service) resolveResponseConfig(opts []ResponseOption) (responseConfig, error) {
+	cfg := responseConfig{
+		factory: s.config.Factory,
+		method:  s.config.DefaultMethod,
+	}
+	for _, opt := range opts {
+		if opt == nil {
+			return responseConfig{}, fmt.Errorf("%w: nil response option", ical.ErrInvalidArgument)
+		}
+		opt(&cfg)
+	}
+	if cfg.method != "" {
+		normalized, err := normalizeMethod(cfg.method)
+		if err != nil {
+			return responseConfig{}, err
+		}
+		cfg.method = normalized
+	}
+	if cfg.filename != "" {
+		clean, err := validateFilename(cfg.filename)
+		if err != nil {
+			return responseConfig{}, err
+		}
+		cfg.filename = clean
+	}
+	return cfg, nil
+}
+
+func (s *Service) buildCalendarComponent(
+	cal *ical.Calendar,
+	factory *ical.CalendarFactory,
+	method string,
+	attachMethod bool,
+) (*ical.Component, error) {
+	if factory == nil {
+		factory = ical.NewCalendarFactory()
+	}
+	target := cal
+	if s.config.ProductIdentifier != "" && cal.ProductIdentifier() == ical.DefaultProductIdentifier {
+		cloned := ical.NewCalendarWithEvents(cal.Events()).
+			SetProductIdentifier(s.config.ProductIdentifier)
+		if name, ok := cal.CalName(); ok {
+			cloned.SetCalName(name)
+		}
+		if desc, ok := cal.CalDescription(); ok {
+			cloned.SetCalDescription(desc)
+		}
+		if ttl, ok := cal.PublishedTTL(); ok {
+			cloned.SetPublishedTTL(&ttl)
+		}
+		for _, tz := range cal.TimeZones() {
+			cloned.AddTimeZone(tz)
+		}
+		target = cloned
+	}
+	comp, err := factory.CreateCalendar(target)
+	if err != nil {
+		return nil, err
+	}
+	if attachMethod && method != "" {
+		comp, err = ensureMethodProperty(comp, method)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return comp, nil
+}
+
+func ensureMethodProperty(comp *ical.Component, method string) (*ical.Component, error) {
+	for _, p := range comp.Properties() {
+		if p.Name() == "METHOD" {
+			return comp, nil
+		}
+	}
+	prop, err := ical.NewProperty("METHOD", ical.NewTextValue(method))
+	if err != nil {
+		return nil, err
+	}
+	return comp.WithProperty(prop), nil
+}
+
+func buildResponse(comp *ical.Component, cfg responseConfig) (*web.Response, error) {
+	body, err := comp.Render()
+	if err != nil {
+		return nil, err
+	}
+	res := &web.Response{
+		Status: http.StatusOK,
+		Header: http.Header{
+			"Content-Type":           []string{formatContentType(cfg.method)},
+			"X-Content-Type-Options": []string{"nosniff"},
+		},
+		Body: []byte(body),
+	}
+	if cfg.disposition != "" && cfg.filename != "" {
+		res.Header.Set("Content-Disposition", formatContentDisposition(cfg.disposition, cfg.filename))
+	}
+	return res, nil
+}
+
+func formatContentType(method string) string {
+	if method == "" {
+		return ContentType
+	}
+	return ContentType + "; method=" + method
+}
+
+func normalizeMethod(method string) (string, error) {
+	m := strings.ToUpper(strings.TrimSpace(method))
+	if m == "" {
+		return "", fmt.Errorf("%w: empty iCalendar method", ical.ErrInvalidArgument)
+	}
+	for i := 0; i < len(m); i++ {
+		b := m[i]
+		ok := (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-'
+		if !ok {
+			return "", fmt.Errorf("%w: invalid iCalendar method %q", ical.ErrInvalidArgument, method)
+		}
+	}
+	return m, nil
+}
+
+func validateFilename(name string) (string, error) {
+	if name == "" || name == "." || name == ".." {
+		return "", fmt.Errorf("%w: invalid filename %q", ical.ErrInvalidArgument, name)
+	}
+	for i := 0; i < len(name); i++ {
+		b := name[i]
+		if b < 0x20 || b == 0x7f || b == '/' || b == '\\' || b == '"' {
+			return "", fmt.Errorf("%w: invalid character in filename %q", ical.ErrInvalidArgument, name)
+		}
+	}
+	return name, nil
+}
+
+func formatContentDisposition(disposition, filename string) string {
+	asciiFallback := make([]byte, 0, len(filename))
+	needsExt := false
+	for i := 0; i < len(filename); i++ {
+		b := filename[i]
+		if b >= 0x20 && b <= 0x7e && b != '"' && b != '\\' && b != ';' {
+			asciiFallback = append(asciiFallback, b)
+		} else {
+			needsExt = true
+			if b == ';' {
+				asciiFallback = append(asciiFallback, '_')
+			} else if b >= 0x80 {
+				asciiFallback = append(asciiFallback, '_')
+			}
+		}
+	}
+	fallback := string(asciiFallback)
+	if strings.Trim(fallback, "_") == "" {
+		fallback = DefaultFilename
+	}
+	if !needsExt {
+		return fmt.Sprintf(`%s; filename="%s"`, disposition, fallback)
+	}
+	encoded := strings.ReplaceAll(url.PathEscape(filename), "+", "%20")
+	return fmt.Sprintf(`%s; filename="%s"; filename*=UTF-8''%s`, disposition, fallback, encoded)
+}
