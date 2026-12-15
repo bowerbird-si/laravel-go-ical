@@ -98,9 +98,14 @@ func TestDownloadUTF8FilenameAndInjectionGuards(t *testing.T) {
 		t.Fatalf("expected RFC 5987 percent-encoded semicolon and quote in %q", cdSemi)
 	}
 
-	for _, badName := range []string{"", ".", "..", "a/b.ics", `a\b.ics`, "a\r\nb.ics", `a"b.ics`, "a\x00b.ics"} {
+	for _, badName := range []string{"", ".", "..", "a/b.ics", `a\b.ics`, "a\r\nb.ics", `a"b.ics`, "a\x00b.ics", "bad\xffname.ics"} {
 		if _, err := laravelical.Download(cal, badName); !errors.Is(err, ical.ErrInvalidArgument) {
 			t.Errorf("Download(%q) = %v, want ErrInvalidArgument", badName, err)
+		}
+		if badName != "" {
+			if _, err := laravelical.MailAttachment(cal, badName); !errors.Is(err, ical.ErrInvalidArgument) {
+				t.Errorf("MailAttachment(%q) = %v, want ErrInvalidArgument", badName, err)
+			}
 		}
 	}
 
@@ -108,6 +113,82 @@ func TestDownloadUTF8FilenameAndInjectionGuards(t *testing.T) {
 		if _, err := laravelical.Response(cal, laravelical.WithMethod(badMethod)); !errors.Is(err, ical.ErrInvalidArgument) {
 			t.Errorf("WithMethod(%q) = %v, want ErrInvalidArgument", badMethod, err)
 		}
+	}
+}
+
+func TestMethodSyncAndConflictRejection(t *testing.T) {
+	cal := sampleCalendar()
+
+	// WithMethod synchronizes METHOD into the VCALENDAR body.
+	res, err := laravelical.Response(cal, laravelical.WithMethod(laravelical.MethodPublish))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := res.Header.Get("Content-Type"), "text/calendar; charset=utf-8; method=PUBLISH"; got != want {
+		t.Fatalf("Content-Type = %q, want %q", got, want)
+	}
+	if !strings.Contains(string(res.Body), "METHOD:PUBLISH\r\n") {
+		t.Fatalf("expected METHOD:PUBLISH in body:\n%s", res.Body)
+	}
+
+	// Conflicting METHOD property on a pre-built component must be rejected.
+	comp, err := ical.NewCalendarFactory().CreateCalendar(cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cancelProp, err := ical.NewProperty("METHOD", ical.NewTextValue("CANCEL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cancelComp := comp.WithProperty(cancelProp)
+
+	if _, err := laravelical.ComponentResponse(cancelComp, laravelical.WithCalendarMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument on METHOD conflict, got %v", err)
+	}
+	if _, err := laravelical.ComponentResponse(cancelComp, laravelical.WithMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument on WithMethod conflict, got %v", err)
+	}
+	if _, err := laravelical.ComponentAttachment(cancelComp, "invite.ics", laravelical.WithAttachmentMethod(laravelical.MethodRequest)); !errors.Is(err, ical.ErrInvalidArgument) {
+		t.Fatalf("expected ErrInvalidArgument on mail attachment METHOD conflict, got %v", err)
+	}
+
+	// Matching METHOD succeeds without duplicating the METHOD property.
+	okRes, err := laravelical.ComponentResponse(cancelComp, laravelical.WithCalendarMethod(laravelical.MethodCancel))
+	if err != nil {
+		t.Fatalf("matching METHOD should succeed: %v", err)
+	}
+	if strings.Count(string(okRes.Body), "METHOD:CANCEL\r\n") != 1 {
+		t.Fatalf("expected single METHOD:CANCEL property:\n%s", okRes.Body)
+	}
+}
+
+func TestMailEmailMIMERoundTrip(t *testing.T) {
+	cal := sampleCalendar()
+	att, err := laravelical.MailAttachment(
+		cal,
+		"réunion.ics",
+		laravelical.WithAttachmentCalendarMethod(laravelical.MethodRequest),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	email := &mail.Email{
+		From:        mail.Addr("noreply@example.com"),
+		To:          []mail.Address{mail.Addr("guest@example.com")},
+		Subject:     "Meeting invite",
+		Text:        "See attached calendar invite.",
+		Attachments: []mail.Attachment{att},
+	}
+	rawMIME, err := email.MIME(context.Background())
+	if err != nil {
+		t.Fatalf("email.MIME: %v", err)
+	}
+	mimeStr := string(rawMIME)
+	if !strings.Contains(mimeStr, "text/calendar") || !strings.Contains(mimeStr, "method=REQUEST") {
+		t.Fatalf("expected text/calendar with method=REQUEST in MIME:\n%s", mimeStr)
+	}
+	if !strings.Contains(mimeStr, "utf-8''r%C3%A9union.ics") && !strings.Contains(mimeStr, "UTF-8''r%C3%A9union.ics") {
+		t.Fatalf("expected RFC 2231 Unicode filename in MIME:\n%s", mimeStr)
 	}
 }
 

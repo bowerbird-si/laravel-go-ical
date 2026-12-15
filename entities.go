@@ -878,9 +878,14 @@ func NewTimeZone(tzid string) *TimeZone {
 	return &TimeZone{timeZoneID: tzid}
 }
 
-// NewTimeZoneFromLocation builds a [TimeZone] populated with every IANA
-// standard/daylight transition for loc in the closed interval [begin, end]
-// (TimeZone::createFromPhpDateTimeZone).
+// NewTimeZoneFromLocation builds a [TimeZone] populated with the initial state
+// at begin plus every real IANA standard/daylight transition for loc in the
+// closed interval [begin, end] (TimeZone::createFromPhpDateTimeZone).
+//
+// Matching eluceo/ical 2.18.0, each transition's DTSTART uses the local wall
+// clock immediately after the transition instant. Synthetic tzdata range
+// boundaries where offset, abbreviation, and DST state do not change are
+// omitted.
 func NewTimeZoneFromLocation(loc *time.Location, begin, end time.Time) (*TimeZone, error) {
 	if loc == nil {
 		return nil, fmt.Errorf("%w: nil location", ErrInvalidTimeZone)
@@ -890,26 +895,57 @@ func NewTimeZoneFromLocation(loc *time.Location, begin, end time.Time) (*TimeZon
 	}
 
 	tz := NewTimeZone(loc.String())
-	appendTransition := func(instant time.Time) {
+	var lastAbbr string
+	var lastOffset int
+	var lastDST bool
+	hasLast := false
+
+	appendTransition := func(instant time.Time, force bool) {
 		local := instant.In(loc)
 		abbr, offsetTo := local.Zone()
+		isDST := local.IsDST()
+		if !force && hasLast && abbr == lastAbbr && offsetTo == lastOffset && isDST == lastDST {
+			return
+		}
 		_, offsetFrom := instant.Add(-time.Second).In(loc).Zone()
 		typ := TimeZoneTransitionTypeStandard
-		if local.IsDST() {
+		if isDST {
 			typ = TimeZoneTransitionTypeDaylight
 		}
 		tz.AddTransition(NewTimeZoneTransition(typ, local, offsetFrom, offsetTo, abbr))
+		lastAbbr = abbr
+		lastOffset = offsetTo
+		lastDST = isDST
+		hasLast = true
 	}
 
 	cur := begin.In(loc)
-	appendTransition(cur)
+	appendTransition(cur, true)
 
 	for {
 		_, next := cur.ZoneBounds()
-		if next.IsZero() || !next.After(cur) || next.After(end) {
+		if next.IsZero() || next.After(end) {
 			break
 		}
-		appendTransition(next)
+		if !next.After(cur) {
+			// Guard against Go stdlib leap-year POSIX ZoneBounds stalls where
+			// ZoneBounds returns an end equal to cur (e.g. 2040-12-31 on go1.27.0).
+			probe := cur.Add(24 * time.Hour).In(loc)
+			if probe.After(end) {
+				probe = end.In(loc)
+			}
+			if !probe.After(cur) {
+				break
+			}
+			start, _ := probe.ZoneBounds()
+			if start.After(cur) && !start.After(end) {
+				appendTransition(start, false)
+			}
+			appendTransition(probe, false)
+			cur = probe
+			continue
+		}
+		appendTransition(next, false)
 		cur = next.In(loc)
 	}
 

@@ -28,8 +28,8 @@ Applications often embed user-controlled strings—event titles, descriptions, a
 ### HTTP and mail adapter protections
 
 - `laravelical.Response` and `laravelical.Download` set `X-Content-Type-Options: nosniff` alongside `Content-Type: text/calendar; charset=utf-8`.
-- Download and mail attachment filenames reject empty names (on downloads), `.`, `..`, `/` and `\` path separators, double quotes, and control characters, and encode non-ASCII filenames with RFC 6266 `filename*=UTF-8''...`.
-- iTIP `method` parameters are validated against `[A-Za-z0-9-]+`.
+- HTTP download filenames reject empty names, `.`, `..`, `/` and `\` path separators, double quotes, control characters, and invalid UTF-8, and encode non-ASCII names with RFC 6266 `filename*=UTF-8''...`. Mail attachments apply the same filename validation and use `go.laravel.com/mail` MIME attachment encoding.
+- iTIP `method` parameters are validated against `[A-Za-z0-9-]+` and synchronized with the `VCALENDAR` `METHOD` property, rejecting conflicting values.
 
 ## What your application must still do
 

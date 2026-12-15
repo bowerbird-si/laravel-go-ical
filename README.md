@@ -83,8 +83,8 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 - **Organizer `DIR` and `SENT-BY` quoting (`organizer-directory-and-sender`)**: `ORGANIZER` `DIR` and `SENT-BY` URI parameters are enclosed in double quotes (`DIR="..."`, `SENT-BY="..."`), matching RFC 5545 Section 3.2.
 - **Attendee `RSVP` when set to `false` (`attendee-rsvp`)**: `SetResponseNeededFromAttendee(true)` emits `RSVP=TRUE`, while `SetResponseNeededFromAttendee(false)` omits the `RSVP` parameter (whose default under RFC 5545 is `FALSE`).
-- **RFC 5545 parameter quoting (`parameter-quoting`)**: text parameters strip ASCII control characters and double quotes (`"`), and enclose values containing `:`, `;`, or `,` in double quotes without backslash-escaping. Safe parameter values without those characters remain byte-identical.
-- **Typed Go errors and strict identifier validation**: constructors and renderers return Go `error` values inspectable with `errors.Is`, enforce RFC 5545 `[A-Za-z0-9-]+` names on components, properties, and parameters, and reject raw CR, LF, and NUL bytes in content lines and raw values.
+- **RFC 5545 parameter quoting (`parameter-quoting`)**: text parameters strip ASCII control characters and double quotes (`"`), and enclose values containing `:`, `;`, or `,` in double quotes without backslash-escaping. Safe parameter values without `:`, `;`, `,`, `"`, `\`, or ASCII control characters remain byte-identical.
+- **RFC 5545 / RFC 6068 encoding and strict validation**: constructors and renderers return Go `error` values inspectable with `errors.Is`, enforce RFC 5545 `[A-Za-z0-9-]+` names, reject raw CR, LF, NUL, and invalid UTF-8 in content lines, percent-encode `?`, `#`, and `%` in `EmailAddress.ToURI()`, emit `URL` as a URI value without backslash-escaping, require UTC on absolute alarm triggers, allow at most one `SENT-BY` per attendee, and reject unnamed fixed-offset `TZID`s.
 
 ## Installation and configuration
 
@@ -99,7 +99,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-ical/blob/main/docs/i
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-37 tests · 109 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+41 tests · 109 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

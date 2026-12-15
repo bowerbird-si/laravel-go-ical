@@ -33,8 +33,8 @@ Inside a handler, call `laravelical.From(r)` to obtain the request-scoped `*lara
 | Option | Effect |
 | --- | --- |
 | `WithFactory(f)` | Overrides the `*ical.CalendarFactory` used to render the calendar |
-| `WithMethod(m)` | Adds `; method=<M>` to `Content-Type` (for example `PUBLISH`, `REQUEST`, `CANCEL`) |
-| `WithCalendarMethod(m)` | Sets `; method=<M>` on `Content-Type` and appends `METHOD:<M>` to `VCALENDAR` if absent |
+| `WithMethod(m)` | Sets `; method=<M>` on `Content-Type` and synchronizes `METHOD:<M>` on `VCALENDAR` (rejecting conflicts) |
+| `WithCalendarMethod(m)` | Alias for `WithMethod(m)` that synchronizes both `Content-Type` and `VCALENDAR` `METHOD` |
 | `WithFilename(name)` | Sets `Content-Disposition: attachment` for `name` |
 | `WithInlineDisposition(name)` | Sets `Content-Disposition: inline` for `name` |
 
@@ -65,3 +65,7 @@ if err != nil {
 - invalid iTIP method tokens containing whitespace, delimiters, or control characters.
 
 All validation failures wrap `ical.ErrInvalidArgument`, so handlers can inspect them with `errors.Is(err, ical.ErrInvalidArgument)`.
+
+## Platform support
+
+The framework-free core package (`github.com/bowerbird-si/laravel-go-ical`) builds and passes tests on both 64-bit and 32-bit (`GOARCH=386`) targets. The `laravelical` adapter imports `go.laravel.com v0.3.0`, which targets 64-bit platforms.

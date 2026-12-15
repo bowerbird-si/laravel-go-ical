@@ -77,7 +77,7 @@ status = "covered"
 core = true
 tests = [
     "conformance_test.go::TestConformanceCalendarsMatchPHP",
-    "ical_test.go::TestCalendarFactoryRendering",
+    "ical_test.go::TestCalendarAddEventClearingAndImmutability",
     "testdata/conformance/calendars.json#calendar-full-with-timezone",
 ]
 
@@ -205,6 +205,7 @@ status = "covered"
 core = true
 tests = [
     "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestCalendarAddEventClearingAndImmutability",
     "testdata/conformance/events.json#event-location-plain",
 ]
 
@@ -225,6 +226,7 @@ status = "covered"
 core = true
 tests = [
     "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestCalendarAddEventClearingAndImmutability",
     "testdata/conformance/events.json#event-organizer-basic",
 ]
 
@@ -246,6 +248,7 @@ status = "covered"
 core = true
 tests = [
     "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestCalendarAddEventClearingAndImmutability",
     "testdata/conformance/events.json#event-attendees-minimal-and-multiple",
 ]
 
@@ -470,6 +473,7 @@ core = true
 tests = [
     "conformance_test.go::TestConformanceTimeZonesMatchPHP",
     "security_test.go::TestTimeZoneEdgeCases",
+    "ical_test.go::TestReviewHardeningEdgeCases",
     "testdata/conformance/timezones.json#timezone-iana-europe-berlin-2020",
     "testdata/conformance/timezones.json#timezone-iana-america-new-york-2020",
     "testdata/conformance/timezones.json#timezone-iana-asia-kolkata-2020",
@@ -717,6 +721,7 @@ status = "covered"
 core = true
 tests = [
     "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "ical_test.go::TestCalendarAddEventClearingAndImmutability",
     "testdata/conformance/presentation.json#component-empty",
     "testdata/conformance/presentation.json#component-with-property",
 ]

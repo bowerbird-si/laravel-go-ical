@@ -28,15 +28,19 @@ text = "laravelical provides text/calendar HTTP responses, safe RFC 6266 downloa
 
 [[example]]
 title = "Render an event with a named timezone"
-text = "Create a typed TimeSpan event and render folded CRLF output with zero external dependencies."
+text = "Create a typed TimeSpan event in Europe/Berlin and render folded CRLF output with zero external dependencies."
 lang = "go"
 code = '''
-start := time.Date(2030, time.December, 24, 12, 15, 0, 0, time.UTC)
-end := time.Date(2030, time.December, 24, 13, 45, 0, 0, time.UTC)
+berlin, err := time.LoadLocation("Europe/Berlin")
+if err != nil {
+	return err
+}
+start := time.Date(2030, time.December, 24, 12, 15, 0, 0, berlin)
+end := time.Date(2030, time.December, 24, 13, 45, 0, 0, berlin)
 
 event := ical.NewEvent(
 	ical.WithUID(ical.NewUniqueIdentifier("event-1")),
-	ical.WithClock(func() time.Time { return start }),
+	ical.WithClock(func() time.Time { return start.UTC() }),
 ).
 	SetSummary("Release planning").
 	SetOccurrence(ical.NewTimeSpan(

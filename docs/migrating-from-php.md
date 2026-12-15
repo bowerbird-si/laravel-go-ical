@@ -77,8 +77,8 @@ ics, err := ical.RenderCalendar(calendar)
 
 ## Deliberate differences
 
-1. **Strict RFC 5545 parameter quoting**: `Parameter` strips ASCII control characters and double quotes (`"`) from parameter values and wraps values containing `:`, `;`, or `,` in double quotes without backslash-escaping. Safe parameter values without those characters stay byte-identical.
+1. **Strict RFC 5545 parameter quoting**: `Parameter` strips ASCII control characters and double quotes (`"`) from parameter values and wraps values containing `:`, `;`, or `,` in double quotes without backslash-escaping. Safe parameter values without `:`, `;`, `,`, `"`, `\`, or ASCII control characters stay byte-identical.
 2. **Quoted `ORGANIZER` `DIR` and `SENT-BY` parameters**: `EventFactory` renders `ORGANIZER` `DIR` and `SENT-BY` parameters as double-quoted URIs (`DIR="..."`, `SENT-BY="..."`), matching RFC 5545 Section 3.2 and `ATTENDEE` formatting.
 3. **`Attendee` `RSVP` when set to `false`**: `SetResponseNeededFromAttendee(true)` emits `RSVP=TRUE`, while `SetResponseNeededFromAttendee(false)` omits the `RSVP` parameter (the RFC 5545 default is `FALSE`).
-4. **Strict identifier and content-line validation**: `NewComponent`, `NewProperty`, and `NewParameter` require RFC 5545 names (`[A-Za-z0-9-]+`), and `NewContentLine` and `NewRawValue` reject raw CR, LF, and NUL bytes.
+4. **RFC 5545 / RFC 6068 encoding and strict validation**: `NewComponent`, `NewProperty`, and `NewParameter` require RFC 5545 names (`[A-Za-z0-9-]+`); `NewContentLine` rejects raw CR, LF, NUL, and invalid UTF-8; `EmailAddress.ToURI()` percent-encodes `?`, `#`, and `%`; `Event.SetURL` renders as a `URI` value without backslash-escaping `,` or `;`; `AbsoluteDateTimeTrigger` always emits UTC (`Z`); `AttendeeFactory` allows at most one `SENT-BY` address; and `DateTimeFactory` rejects unnamed fixed-offset `TZID`s.
 5. **Typed errors instead of exceptions**: validation and rendering return Go `error` values inspectable with `errors.Is` rather than throwing `InvalidArgumentException` or `BadMethodCallException`.

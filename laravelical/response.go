@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"go.laravel.com/web"
 
@@ -29,16 +30,19 @@ func WithFactory(factory *ical.CalendarFactory) ResponseOption {
 	}
 }
 
-// WithMethod adds a validated RFC 5546 method parameter (for example "PUBLISH"
-// or "REQUEST") to the text/calendar Content-Type header.
+// WithMethod sets a validated RFC 5546 method parameter (for example "PUBLISH"
+// or "REQUEST") on the text/calendar Content-Type header and synchronizes the
+// VCALENDAR METHOD property, returning [ical.ErrInvalidArgument] if the
+// component already carries a conflicting METHOD property.
 func WithMethod(method string) ResponseOption {
 	return func(c *responseConfig) {
 		c.method = method
 	}
 }
 
-// WithCalendarMethod sets the Content-Type method parameter and also appends a
-// METHOD property to the rendered VCALENDAR component when not already present.
+// WithCalendarMethod sets the Content-Type method parameter and synchronizes
+// the VCALENDAR METHOD property. It behaves identically to [WithMethod] and
+// rejects conflicting METHOD properties on the component.
 func WithCalendarMethod(method string) ResponseOption {
 	return func(c *responseConfig) {
 		c.method = method
@@ -123,8 +127,8 @@ func (s *Service) ComponentResponse(comp *ical.Component, opts ...ResponseOption
 	if err != nil {
 		return nil, err
 	}
-	if cfg.calendarMethod && cfg.method != "" {
-		comp, err = ensureMethodProperty(comp, cfg.method)
+	if cfg.method != "" {
+		comp, err = syncMethodProperty(comp, cfg.method)
 		if err != nil {
 			return nil, err
 		}
@@ -202,8 +206,8 @@ func (s *Service) buildCalendarComponent(
 	if err != nil {
 		return nil, err
 	}
-	if attachMethod && method != "" {
-		comp, err = ensureMethodProperty(comp, method)
+	if method != "" {
+		comp, err = syncMethodProperty(comp, method)
 		if err != nil {
 			return nil, err
 		}
@@ -211,9 +215,16 @@ func (s *Service) buildCalendarComponent(
 	return comp, nil
 }
 
-func ensureMethodProperty(comp *ical.Component, method string) (*ical.Component, error) {
+func syncMethodProperty(comp *ical.Component, method string) (*ical.Component, error) {
 	for _, p := range comp.Properties() {
 		if p.Name() == "METHOD" {
+			existing := ""
+			if p.Value() != nil {
+				existing = strings.ToUpper(strings.TrimSpace(p.Value().String()))
+			}
+			if existing != method {
+				return nil, fmt.Errorf("%w: calendar METHOD %q conflicts with requested method %q", ical.ErrInvalidArgument, existing, method)
+			}
 			return comp, nil
 		}
 	}
@@ -268,6 +279,9 @@ func normalizeMethod(method string) (string, error) {
 func validateFilename(name string) (string, error) {
 	if name == "" || name == "." || name == ".." {
 		return "", fmt.Errorf("%w: invalid filename %q", ical.ErrInvalidArgument, name)
+	}
+	if !utf8.ValidString(name) {
+		return "", fmt.Errorf("%w: filename is not valid UTF-8", ical.ErrInvalidArgument)
 	}
 	for i := 0; i < len(name); i++ {
 		b := name[i]

@@ -31,11 +31,14 @@ type ContentLine struct {
 }
 
 // NewContentLine validates and creates a [ContentLine]
-// (ContentLine::__construct). Raw CR, LF, and NUL bytes are rejected with
-// [ErrInvalidContentLine] to prevent CRLF / property injection.
+// (ContentLine::__construct). Raw CR, LF, NUL bytes, and invalid UTF-8
+// sequences are rejected with [ErrInvalidContentLine].
 func NewContentLine(line string) (ContentLine, error) {
 	if strings.ContainsAny(line, "\r\n\x00") {
 		return ContentLine{}, fmt.Errorf("%w: raw CR, LF, or NUL in content line", ErrInvalidContentLine)
+	}
+	if !utf8.ValidString(line) {
+		return ContentLine{}, fmt.Errorf("%w: invalid UTF-8 in content line", ErrInvalidContentLine)
 	}
 	return ContentLine{line: line}, nil
 }
@@ -51,23 +54,28 @@ func (c ContentLine) String() string {
 	return foldContentLine(c.line)
 }
 
-// foldContentLine folds line at 75 octets matching PHP's mb_strcut(..., 0, 75, 'utf-8')
-// loop while guaranteeing progress even for invalid UTF-8 byte sequences.
+// foldContentLine folds line at 75 octets in O(N) time and memory without
+// splitting multi-byte UTF-8 runes, matching RFC 5545 Section 3.1 and PHP's
+// mb_strcut(..., 0, 75, 'utf-8') loop.
 func foldContentLine(s string) string {
 	if len(s) <= MaxLineOctets {
 		return s + LineSeparator
 	}
+	const contOctets = MaxLineOctets - 1
+	extra := ((len(s) - MaxLineOctets + contOctets - 1) / contOctets) * 3
 	var b strings.Builder
-	b.Grow(len(s) + (len(s)/MaxLineOctets+1)*3)
+	b.Grow(len(s) + extra + len(LineSeparator))
 
-	cur := s
-	for len(cur) > MaxLineOctets {
-		cut := utf8SafeCut(cur, MaxLineOctets)
-		b.WriteString(cur[:cut])
+	cut := utf8SafeCut(s, MaxLineOctets)
+	b.WriteString(s[:cut])
+	pos := cut
+	for pos < len(s) {
 		b.WriteString(LineSeparator)
-		cur = " " + cur[cut:]
+		b.WriteByte(' ')
+		cut = utf8SafeCut(s[pos:], contOctets)
+		b.WriteString(s[pos : pos+cut])
+		pos += cut
 	}
-	b.WriteString(cur)
 	b.WriteString(LineSeparator)
 	return b.String()
 }
@@ -117,10 +125,14 @@ func NewTextValue(raw string) TextValue {
 	return TextValue{raw: raw}
 }
 
-// String escapes backslashes, semicolons, commas, and newlines and removes
-// forbidden control characters matching PHP's TextValue::__toString.
+// String escapes backslashes, semicolons, commas, and newlines, removes
+// forbidden ASCII control characters matching PHP's TextValue::__toString, and
+// replaces any invalid UTF-8 bytes with U+FFFD.
 func (v TextValue) String() string {
 	s := v.raw
+	if !utf8.ValidString(s) {
+		s = strings.ToValidUTF8(s, "\uFFFD")
+	}
 	// Match PHP's exact sequential str_replace array order:
 	//   '\\' => '\\\\', ';' => '\\;', ',' => '\\,', "\n" => '\\n', '\\\\n' => '\\n'
 	s = strings.ReplaceAll(s, `\`, `\\`)
@@ -407,12 +419,14 @@ func (v QuotedURIValue) String() string {
 	return `"` + v.uri + `"`
 }
 
-// UTCOffsetValue formats a UTC offset as +HHMM or -HHMM
+// UTCOffsetValue formats a UTC offset as +HHMM / -HHMM, or +HHMMSS / -HHMMSS
+// when seconds are non-zero per RFC 5545 Section 3.3.14
 // (Eluceo\iCal\Presentation\Component\Property\Value\UtcOffsetValue).
 type UTCOffsetValue struct {
 	prefix  string
 	hours   int
 	minutes int
+	seconds int
 }
 
 // NewUTCOffsetValue creates a [UTCOffsetValue] (UtcOffsetValue::__construct).
@@ -429,12 +443,18 @@ func UTCOffsetFromSeconds(seconds int) UTCOffsetValue {
 		seconds = -seconds
 	}
 	hours := seconds / 3600
-	minutes := (seconds / 60) - hours*60
-	return UTCOffsetValue{prefix: prefix, hours: hours, minutes: minutes}
+	rem := seconds % 3600
+	minutes := rem / 60
+	secs := rem % 60
+	return UTCOffsetValue{prefix: prefix, hours: hours, minutes: minutes, seconds: secs}
 }
 
-// String returns the +HHMM or -HHMM UTC offset (UtcOffsetValue::__toString).
+// String returns +HHMM / -HHMM, or +HHMMSS / -HHMMSS when seconds are non-zero
+// (UtcOffsetValue::__toString).
 func (v UTCOffsetValue) String() string {
+	if v.seconds != 0 {
+		return fmt.Sprintf("%s%02d%02d%02d", v.prefix, v.hours, v.minutes, v.seconds)
+	}
 	return fmt.Sprintf("%s%02d%02d", v.prefix, v.hours, v.minutes)
 }
 
@@ -534,6 +554,9 @@ func formatParamValue(v Value) string {
 }
 
 func sanitizeParamText(s string) string {
+	if !utf8.ValidString(s) {
+		s = strings.ToValidUTF8(s, "\uFFFD")
+	}
 	var b strings.Builder
 	b.Grow(len(s))
 	for i := 0; i < len(s); i++ {

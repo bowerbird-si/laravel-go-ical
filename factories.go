@@ -18,15 +18,22 @@ func NewDateTimeFactory() *DateTimeFactory {
 
 // CreatePropertyFromDateTime builds a DATE-TIME [Property] for dt, adding a
 // TZID parameter when dt has a non-UTC timezone
-// (DateTimeFactory::createProperty with DateTime).
+// (DateTimeFactory::createProperty with DateTime). Unnamed fixed zones with
+// applyTimeZone=true return [ErrInvalidTimeZone].
 func (*DateTimeFactory) CreatePropertyFromDateTime(propertyName string, dt DateTime) (Property, error) {
 	var params []Parameter
-	if dt.HasTimeZone() && dt.Location().String() != "UTC" {
-		p, err := NewParameter("TZID", NewTextValue(dt.Location().String()))
-		if err != nil {
-			return Property{}, err
+	if dt.HasTimeZone() {
+		tzName := dt.Location().String()
+		if tzName == "" {
+			return Property{}, fmt.Errorf("%w: timezone location has empty TZID", ErrInvalidTimeZone)
 		}
-		params = append(params, p)
+		if tzName != "UTC" {
+			p, err := NewParameter("TZID", NewTextValue(tzName))
+			if err != nil {
+				return Property{}, err
+			}
+			params = append(params, p)
+		}
 	}
 	return NewProperty(propertyName, NewDateTimeValue(dt), params...)
 }
@@ -75,6 +82,14 @@ func (*AlarmFactory) CreateComponent(alarm *Alarm) (*Component, error) {
 			return nil, err
 		}
 		props = append(props, pAction, pSummary, pDesc)
+		af := NewAttendeeFactory()
+		for _, att := range action.Attendees() {
+			pAtt, err := af.CreateProperty(att)
+			if err != nil {
+				return nil, err
+			}
+			props = append(props, pAtt)
+		}
 	case DisplayAction:
 		pAction, err := NewProperty("ACTION", NewTextValue("DISPLAY"))
 		if err != nil {
@@ -95,9 +110,10 @@ func (*AlarmFactory) CreateComponent(alarm *Alarm) (*Component, error) {
 		if err != nil {
 			return nil, err
 		}
+		// RFC 5545 Section 3.8.6.3 requires absolute TRIGGER values in UTC.
 		var dtVal DateTimeValue
 		if dt, ok := trigger.DateTime(); ok {
-			dtVal = NewDateTimeValue(dt)
+			dtVal = NewDateTimeValueFromTimestamp(NewTimestamp(dt.Time()))
 		} else if ts, ok := trigger.Timestamp(); ok {
 			dtVal = NewDateTimeValueFromTimestamp(ts)
 		} else {
@@ -238,11 +254,10 @@ func (*AttendeeFactory) CreateProperty(attendee *Attendee) (Property, error) {
 	}
 
 	if attendee.HasSentBy() {
-		vals := make([]Value, 0, len(attendee.sentBy))
-		for _, addr := range attendee.sentBy {
-			vals = append(vals, NewQuotedURIValue(addr.ToURI()))
+		if len(attendee.sentBy) > 1 {
+			return Property{}, fmt.Errorf("%w: RFC 5545 allows at most one SENT-BY address per attendee", ErrInvalidArgument)
 		}
-		p, err := NewParameter("SENT-BY", NewListValue(vals...))
+		p, err := NewParameter("SENT-BY", NewQuotedURIValue(attendee.sentBy[0].ToURI()))
 		if err != nil {
 			return Property{}, err
 		}
@@ -441,7 +456,7 @@ func (f *EventFactory) properties(event *Event) ([]Property, error) {
 	}
 
 	if u, ok := event.URL(); ok {
-		p, err := NewProperty("URL", NewTextValue(u.String()))
+		p, err := NewProperty("URL", NewURIValue(u))
 		if err != nil {
 			return nil, err
 		}

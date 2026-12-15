@@ -433,9 +433,16 @@ func (e EmailAddress) String() string {
 	return e.addr
 }
 
-// ToURI converts the e-mail address to a mailto: [URI] (EmailAddress::toUri).
+// ToURI converts the e-mail address to an RFC 6068 mailto: [URI]
+// (EmailAddress::toUri), percent-encoding "%", "?", and "#" so reserved URI
+// delimiters in the local part cannot alter query or fragment parsing.
 func (e EmailAddress) ToURI() URI {
-	return URI{raw: "mailto:" + e.addr}
+	encoded := strings.NewReplacer(
+		"%", "%25",
+		"?", "%3F",
+		"#", "%23",
+	).Replace(e.addr)
+	return URI{raw: "mailto:" + encoded}
 }
 
 // isValidEmailAddress checks standard RFC 5321/5322 email syntax matching PHP's
@@ -488,7 +495,7 @@ func isValidEmailAddress(addr string) bool {
 		}
 	}
 	tld := labels[len(labels)-1]
-	if len(tld) < 2 {
+	if len(tld) < 1 {
 		return false
 	}
 	allDigits := true
@@ -540,7 +547,11 @@ func isValidURI(raw string) bool {
 	}
 	for i := 0; i < len(raw); i++ {
 		b := raw[i]
-		if b <= 0x20 || b >= 0x7f || b == '"' {
+		if b <= 0x20 || b >= 0x7f {
+			return false
+		}
+		switch b {
+		case '"', '<', '>', '{', '}', '|', '\\', '^', '`':
 			return false
 		}
 	}
@@ -927,17 +938,40 @@ func (a DisplayAction) Description() string {
 
 func (DisplayAction) isAlarmAction() {}
 
-// EmailAction represents an EMAIL alarm action with summary and description
-// (Eluceo\iCal\Domain\ValueObject\Alarm\EmailAction).
+// EmailAction represents an EMAIL alarm action with summary, description, and
+// optional recipients (Eluceo\iCal\Domain\ValueObject\Alarm\EmailAction).
+// RFC 5545 Section 3.6.6 requires at least one ATTENDEE for EMAIL alarms;
+// attach recipients with [EmailAction.WithAttendees] when targeting strict
+// calendar clients.
 type EmailAction struct {
 	summary     string
 	description string
+	attendees   []*Attendee
 }
 
 // NewEmailAction creates an [EmailAction] with summary and description
 // (EmailAction::__construct).
 func NewEmailAction(summary, description string) EmailAction {
 	return EmailAction{summary: summary, description: description}
+}
+
+// WithAttendees returns a copy of a with attendees attached to the EMAIL alarm.
+func (a EmailAction) WithAttendees(attendees ...*Attendee) EmailAction {
+	copied := make([]*Attendee, 0, len(attendees))
+	for _, att := range attendees {
+		if att != nil {
+			copied = append(copied, att)
+		}
+	}
+	a.attendees = copied
+	return a
+}
+
+// Attendees returns a copy of the EMAIL alarm's recipients.
+func (a EmailAction) Attendees() []*Attendee {
+	out := make([]*Attendee, len(a.attendees))
+	copy(out, a.attendees)
+	return out
 }
 
 // Summary returns the e-mail subject summary (EmailAction::getSummary).

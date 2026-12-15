@@ -84,8 +84,8 @@ func (s *Service) ComponentAttachment(comp *ical.Component, filename string, opt
 	if err != nil {
 		return mail.Attachment{}, err
 	}
-	if cfg.calendarMethod && cfg.method != "" {
-		comp, err = ensureMethodProperty(comp, cfg.method)
+	if cfg.method != "" {
+		comp, err = syncMethodProperty(comp, cfg.method)
 		if err != nil {
 			return mail.Attachment{}, err
 		}

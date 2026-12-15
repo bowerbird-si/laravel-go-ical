@@ -592,4 +592,237 @@ func TestRandomUIDDefaultIsNonEmptyHex(t *testing.T) {
 	if u1 == u2 {
 		t.Fatalf("expected distinct random UIDs, both were %q", u1)
 	}
+	for _, uid := range []string{u1, u2} {
+		for i := 0; i < len(uid); i++ {
+			b := uid[i]
+			if !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')) {
+				t.Fatalf("expected lowercase hex UID, found byte %q in %q", b, uid)
+			}
+		}
+	}
+}
+
+func TestCalendarAddEventClearingAndImmutability(t *testing.T) {
+	ts := ical.NewTimestamp(time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC))
+	e1 := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("first"))).Touch(ts)
+	e2 := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("second"))).Touch(ts)
+
+	cal := ical.NewCalendar(e1)
+	cal.AddEvent(e2)
+	rendered, err := ical.RenderCalendar(cal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx1 := strings.Index(rendered, "UID:first\r\n")
+	idx2 := strings.Index(rendered, "UID:second\r\n")
+	if idx1 < 0 || idx2 < 0 || idx1 >= idx2 {
+		t.Fatalf("expected first before second after Calendar.AddEvent:\n%s", rendered)
+	}
+
+	// Clearing location, organizer, and replacing attendees.
+	loc := ical.NewLocation("Room A")
+	org := ical.NewOrganizer(mustEmail(t, "org@example.com"))
+	ev := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("mut"))).
+		Touch(ts).
+		SetLocation(&loc).
+		SetLocation(nil).
+		SetOrganizer(&org).
+		SetOrganizer(nil).
+		AddAttendee(ical.NewAttendee(mustEmail(t, "old@example.com"))).
+		SetAttendees([]*ical.Attendee{ical.NewAttendee(mustEmail(t, "new@example.com"))})
+	comp, err := ical.NewEventFactory().CreateComponent(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evOut, err := comp.Render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(evOut, "LOCATION:") || strings.Contains(evOut, "ORGANIZER") {
+		t.Fatalf("expected cleared location and organizer to be omitted:\n%s", evOut)
+	}
+	if strings.Contains(evOut, "old@example.com") || !strings.Contains(evOut, "new@example.com") {
+		t.Fatalf("expected SetAttendees to replace prior attendees:\n%s", evOut)
+	}
+
+	// Component.WithProperty must not mutate the original component.
+	baseProp, _ := ical.NewProperty("SUMMARY", ical.NewTextValue("Base"))
+	extraProp, _ := ical.NewProperty("X-EXTRA", ical.NewTextValue("Added"))
+	orig, err := ical.NewComponent("VEVENT", []ical.Property{baseProp}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cloned := orig.WithProperty(extraProp)
+	origStr, _ := orig.Render()
+	clonedStr, _ := cloned.Render()
+	if strings.Contains(origStr, "X-EXTRA") {
+		t.Fatalf("WithProperty mutated original component:\n%s", origStr)
+	}
+	if !strings.Contains(clonedStr, "X-EXTRA:Added\r\n") {
+		t.Fatalf("WithProperty missing extra property:\n%s", clonedStr)
+	}
+
+	// Timestamp.Add and DateTime.Add arithmetic.
+	tsPlus := ts.Add(mustDuration(t, "PT2H30M"))
+	if got := ical.NewDateTimeValueFromTimestamp(tsPlus).String(); got != "20260101T113000Z" {
+		t.Fatalf("Timestamp.Add = %q, want 20260101T113000Z", got)
+	}
+	dt := ical.NewDateTime(time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC), true)
+	dtPlus := dt.Add(mustDuration(t, "P1DT1H"))
+	if got := ical.NewDateTimeValue(dtPlus).String(); got != "20260102T100000Z" {
+		t.Fatalf("DateTime.Add = %q, want 20260102T100000Z", got)
+	}
+}
+
+func TestReviewHardeningEdgeCases(t *testing.T) {
+	t.Run("post-2037 timezone range skips synthetic year boundaries", func(t *testing.T) {
+		berlin, err := time.LoadLocation("Europe/Berlin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		tz, err := ical.NewTimeZoneFromLocation(
+			berlin,
+			time.Date(2040, 1, 1, 0, 0, 0, 0, berlin),
+			time.Date(2042, 1, 1, 0, 0, 0, 0, berlin),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Initial state at 2040-01-01 + 2 transitions in 2040 + 2 in 2041 = 5 total.
+		if got := len(tz.Transitions()); got != 5 {
+			t.Fatalf("expected 5 transitions for 2040-2042 Europe/Berlin, got %d: %+v", got, tz.Transitions())
+		}
+	})
+
+	t.Run("timezone range inclusive at exact transition boundary", func(t *testing.T) {
+		berlin, err := time.LoadLocation("Europe/Berlin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// 2020-03-29T01:00:00Z is the exact spring transition instant.
+		tz, err := ical.NewTimeZoneFromLocation(
+			berlin,
+			time.Date(2020, 1, 1, 0, 0, 0, 0, berlin),
+			time.Date(2020, 3, 29, 1, 0, 0, 0, time.UTC),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(tz.Transitions()); got != 2 {
+			t.Fatalf("expected 2 transitions inclusive of boundary, got %d", got)
+		}
+	})
+
+	t.Run("email ToURI percent-encodes reserved URI delimiters and accepts single-char TLD", func(t *testing.T) {
+		e := mustEmail(t, "a?b#c%d@example.com")
+		if got, want := e.ToURI().String(), "mailto:a%3Fb%23c%25d@example.com"; got != want {
+			t.Fatalf("ToURI() = %q, want %q", got, want)
+		}
+		if _, err := ical.NewEmailAddress("x@y.z"); err != nil {
+			t.Fatalf("expected x@y.z to be accepted like PHP FILTER_VALIDATE_EMAIL, got %v", err)
+		}
+	})
+
+	t.Run("URI rejects RFC 3986 invalid characters and Event URL does not backslash-escape delimiters", func(t *testing.T) {
+		for _, bad := range []string{
+			"https://example.com/a|b",
+			"https://example.com/<script>",
+			"https://example.com/{id}",
+			"https://example.com/a^b",
+			"https://example.com/a\\b",
+			"https://example.com/a`b",
+		} {
+			if _, err := ical.NewURI(bad); !errors.Is(err, ical.ErrInvalidURI) {
+				t.Errorf("NewURI(%q) = %v, want ErrInvalidURI", bad, err)
+			}
+		}
+
+		ts := ical.NewTimestamp(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+		ev := ical.NewEvent(ical.WithUID(ical.NewUniqueIdentifier("url-delim"))).
+			Touch(ts).
+			SetURL(mustURI(t, "https://example.org/events;v=1,2"))
+		comp, err := ical.NewEventFactory().CreateComponent(ev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := comp.Render()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, "URL:https://example.org/events;v=1,2\r\n") {
+			t.Fatalf("URL should render verbatim without backslash escaping:\n%s", out)
+		}
+	})
+
+	t.Run("absolute alarm from non-UTC DateTime converts to UTC", func(t *testing.T) {
+		berlin, err := time.LoadLocation("Europe/Berlin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		dt := ical.NewDateTime(time.Date(2026, 6, 1, 12, 0, 0, 0, berlin), true)
+		alarm := ical.NewAlarm(
+			ical.NewEmailAction("Reminder", "Body").WithAttendees(ical.NewAttendee(mustEmail(t, "alice@example.com"))),
+			ical.NewAbsoluteDateTimeTriggerFromDateTime(dt),
+		)
+		comp, err := ical.NewAlarmFactory().CreateComponent(alarm)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := comp.Render()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, "TRIGGER;VALUE=DATE-TIME:20260601T100000Z\r\n") {
+			t.Fatalf("expected UTC trigger with Z:\n%s", out)
+		}
+		if !strings.Contains(out, "ATTENDEE:mailto:alice@example.com\r\n") {
+			t.Fatalf("expected ATTENDEE on EMAIL alarm:\n%s", out)
+		}
+	})
+
+	t.Run("multiple SENT-BY rejected, unnamed FixedZone rejected, UTCOffset preserves seconds", func(t *testing.T) {
+		att := ical.NewAttendee(mustEmail(t, "a@example.com")).
+			AddSentBy(mustEmail(t, "s1@example.com")).
+			AddSentBy(mustEmail(t, "s2@example.com"))
+		if _, err := ical.NewAttendeeFactory().CreateProperty(att); !errors.Is(err, ical.ErrInvalidArgument) {
+			t.Fatalf("expected ErrInvalidArgument for multiple SENT-BY, got %v", err)
+		}
+
+		unnamed := time.FixedZone("", 3600)
+		dt := ical.NewDateTime(time.Date(2026, 6, 1, 12, 0, 0, 0, unnamed), true)
+		if _, err := ical.NewDateTimeFactory().CreatePropertyFromDateTime("DTSTART", dt); !errors.Is(err, ical.ErrInvalidTimeZone) {
+			t.Fatalf("expected ErrInvalidTimeZone for unnamed FixedZone, got %v", err)
+		}
+
+		if got := ical.UTCOffsetFromSeconds(4830).String(); got != "+012030" {
+			t.Fatalf("UTCOffsetFromSeconds(4830) = %q, want +012030", got)
+		}
+		if got := ical.UTCOffsetFromSeconds(-45).String(); got != "-000045" {
+			t.Fatalf("UTCOffsetFromSeconds(-45) = %q, want -000045", got)
+		}
+	})
+
+	t.Run("invalid UTF-8 rejected in ContentLine and replaced in TextValue, linear folding on 128 KiB line", func(t *testing.T) {
+		if _, err := ical.NewContentLine("SUMMARY:\xff\xfe"); !errors.Is(err, ical.ErrInvalidContentLine) {
+			t.Fatalf("expected ErrInvalidContentLine for invalid UTF-8, got %v", err)
+		}
+		sanitized := ical.NewTextValue("ok\xffend").String()
+		if sanitized != "ok\uFFFDend" {
+			t.Fatalf("TextValue invalid UTF-8 = %q, want ok\\uFFFDend", sanitized)
+		}
+
+		huge := "ATTACH;ENCODING=BASE64;VALUE=BINARY:" + strings.Repeat("A", 128*1024)
+		cl, err := ical.NewContentLine(huge)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res := testing.Benchmark(func(b *testing.B) {
+			for b.Loop() {
+				_ = cl.String()
+			}
+		})
+		if allocBytes := res.AllocedBytesPerOp(); allocBytes > 1024*1024 {
+			t.Fatalf("folding 128 KiB line allocated %d bytes/op (expected linear < 1 MiB)", allocBytes)
+		}
+	})
 }

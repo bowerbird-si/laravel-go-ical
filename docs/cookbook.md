@@ -161,4 +161,4 @@ if err != nil {
 }
 ```
 
-**How it works and pitfalls:** `laravelical.Download` sets `Content-Type: text/calendar; charset=utf-8`, `X-Content-Type-Options: nosniff`, and an RFC 6266 `Content-Disposition` header while rejecting path separators and control characters in filenames. `WithAttachmentCalendarMethod(laravelical.MethodRequest)` keeps the MIME `method=REQUEST` parameter and the `VCALENDAR` `METHOD:REQUEST` property in sync so email clients display RSVP buttons.
+**How it works and pitfalls:** `laravelical.Download` sets `Content-Type: text/calendar; charset=utf-8`, `X-Content-Type-Options: nosniff`, and an RFC 6266 `Content-Disposition` header while rejecting path separators, invalid UTF-8, and control characters in filenames. `WithAttachmentCalendarMethod(laravelical.MethodRequest)` keeps the MIME `method=REQUEST` parameter and the `VCALENDAR` `METHOD:REQUEST` property in sync for iTIP invitation delivery (individual mail clients may also require an `ORGANIZER` and `ATTENDEE` on the `VEVENT` to offer RSVP controls).
