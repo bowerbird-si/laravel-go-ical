@@ -89,6 +89,15 @@ func TestDownloadUTF8FilenameAndInjectionGuards(t *testing.T) {
 		t.Fatalf("expected RFC 6266 UTF-8 filename* in %q", cd)
 	}
 
+	dlSemi, err := laravelical.Download(cal, "team;q'1.ics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cdSemi := dlSemi.Header.Get("Content-Disposition")
+	if !strings.Contains(cdSemi, `filename="team_q'1.ics"`) || !strings.Contains(cdSemi, "filename*=UTF-8''team%3Bq%271.ics") {
+		t.Fatalf("expected RFC 5987 percent-encoded semicolon and quote in %q", cdSemi)
+	}
+
 	for _, badName := range []string{"", ".", "..", "a/b.ics", `a\b.ics`, "a\r\nb.ics", `a"b.ics`, "a\x00b.ics"} {
 		if _, err := laravelical.Download(cal, badName); !errors.Is(err, ical.ErrInvalidArgument) {
 			t.Errorf("Download(%q) = %v, want ErrInvalidArgument", badName, err)

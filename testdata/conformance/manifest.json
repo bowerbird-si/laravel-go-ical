@@ -1,0 +1,18 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5",
+    "packages": {
+        "eluceo/ical": "2.18.0",
+        "symfony/deprecation-contracts": "v3.8.1"
+    },
+    "files": {
+        "alarms.json": 6,
+        "calendars.json": 4,
+        "events.json": 27,
+        "presentation.json": 49,
+        "timezones.json": 5,
+        "validation.json": 18
+    },
+    "total_cases": 109
+}

@@ -1,0 +1,37 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "packages": {
+            "eluceo/ical": "2.18.0",
+            "symfony/deprecation-contracts": "v3.8.1"
+        }
+    },
+    "group": "alarms",
+    "cases": [
+        {
+            "id": "alarm-audio-absolute-utc",
+            "out": "BEGIN:VALARM\r\nACTION:AUDIO\r\nTRIGGER;VALUE=DATE-TIME:20260930T000000Z\r\nEND:VALARM\r\n"
+        },
+        {
+            "id": "alarm-display-relative-start",
+            "out": "BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder: meeting starts in 15 minutes!\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\n"
+        },
+        {
+            "id": "alarm-display-relative-end",
+            "out": "BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Wrap up in 5 minutes\r\nTRIGGER;RELATED=END:-PT5M\r\nEND:VALARM\r\n"
+        },
+        {
+            "id": "alarm-email-absolute",
+            "out": "BEGIN:VALARM\r\nACTION:EMAIL\r\nSUMMARY:Review\\; Agenda\\, Notes\r\nDESCRIPTION:Line 1\\nLine 2\r\nTRIGGER;VALUE=DATE-TIME:20260930T063000Z\r\nEND:VALARM\r\n"
+        },
+        {
+            "id": "alarm-repeat",
+            "out": "BEGIN:VALARM\r\nACTION:AUDIO\r\nTRIGGER:P1D\r\nREPEAT:3\r\nDURATION:PT15M\r\nEND:VALARM\r\n"
+        },
+        {
+            "id": "alarm-without-repeat",
+            "out": "BEGIN:VALARM\r\nACTION:AUDIO\r\nTRIGGER:PT10M\r\nEND:VALARM\r\n"
+        }
+    ]
+}

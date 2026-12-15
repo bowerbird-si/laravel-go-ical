@@ -115,6 +115,11 @@ func TestDurationValueNormalization(t *testing.T) {
 	if got := ical.NewDurationValue(ical.DurationFromTime(-15 * time.Minute)).String(); got != "-PT15M" {
 		t.Fatalf("DurationFromTime(-15m) = %q, want -PT15M", got)
 	}
+	// Verify durations exceeding 292 years do not overflow int64 nanoseconds.
+	longDur := mustDuration(t, "P400Y")
+	if got, want := ical.NewDurationValue(longDur).String(), "P146097D"; got != want {
+		t.Fatalf("DurationValue(P400Y) = %q, want %q", got, want)
+	}
 	if _, err := ical.ParseDuration("bad"); !errors.Is(err, ical.ErrInvalidDuration) {
 		t.Fatalf("expected ErrInvalidDuration, got %v", err)
 	}

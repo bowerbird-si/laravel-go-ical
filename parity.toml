@@ -9,33 +9,730 @@ commit = "3b5c4e1c8b1046a16dbfef40cb647b80acb45dec"     # the full commit SHA of
 license = "MIT"
 url = "https://github.com/markuspoerschke/iCal"
 
-[environment]
-# The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
-
-[environment.packages]
-"eluceo/ical" = "2.18.0"
-
-[regenerate]
-setup = "install-php-extensions @composer >/dev/null"
-command = "conformance/generate.sh"
-outputs = ["conformance/fixtures"]
-
 [fixtures]
-count = 0
-source = "self"
+# The fixtures come from their owner, the Rust port of eluceo/ical.
+# `scripts/kit parity sync` copies them into `path`; ability ids are shared.
+count = 109
+source = "github.com/bowerbird-si/laravel-rust-ical@d0dee5b558784a5a734819b7c3356655a87fd12c:conformance/fixtures"
+path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of eluceo/ical"
-status = "planned"
+id = "calendar-defaults"
+upstream = "Calendar default product identifier, version and Gregorian scale"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-minimal",
+]
+
+[[ability]]
+id = "calendar-product-identifier"
+upstream = "Calendar::setProductIdentifier"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-metadata-and-ttl",
+]
+
+[[ability]]
+id = "calendar-display-name"
+upstream = "Calendar::setCalName"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-metadata-and-ttl",
+]
+
+[[ability]]
+id = "calendar-display-description"
+upstream = "Calendar::setCalDescription"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-metadata-and-ttl",
+]
+
+[[ability]]
+id = "calendar-published-ttl"
+upstream = "Calendar::setPublishedTTL"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-metadata-and-ttl",
+]
+
+[[ability]]
+id = "calendar-events"
+upstream = "Calendar::addEvent and EventsArray preserve event order"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "ical_test.go::TestCalendarFactoryRendering",
+    "testdata/conformance/calendars.json#calendar-full-with-timezone",
+]
+
+[[ability]]
+id = "calendar-event-generator"
+upstream = "EventsGenerator supplies events to CalendarFactory in iterator order"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "ical_test.go::TestCalendarFactoryRendering/events_generator",
+    "testdata/conformance/calendars.json#calendar-events-generator",
+]
+
+[[ability]]
+id = "calendar-timezones"
+upstream = "Calendar::addTimeZone and CalendarFactory render events before timezones"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceCalendarsMatchPHP",
+    "testdata/conformance/calendars.json#calendar-full-with-timezone",
+]
+
+[[ability]]
+id = "event-identity"
+upstream = "Event constructor, explicit UniqueIdentifier and touch timestamp"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestRandomUIDDefaultIsNonEmptyHex",
+    "testdata/conformance/events.json#event-minimal",
+]
+
+[[ability]]
+id = "event-last-modified"
+upstream = "Event::setLastModified"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-last-modified",
+]
+
+[[ability]]
+id = "event-summary"
+upstream = "Event::setSummary and Event::unsetSummary"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-summary-description-html-url",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-description"
+upstream = "Event::setDescription and Event::unsetDescription"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-summary-description-html-url",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-html-description"
+upstream = "Event HTML with X-ALT-DESC and FMTTYPE, and clearing it"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-summary-description-html-url",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-url"
+upstream = "Event::setUrl and Event::unsetUrl"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-summary-description-html-url",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-single-day"
+upstream = "SingleDay and EventFactory all-day start"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-single-day",
+]
+
+[[ability]]
+id = "event-multi-day"
+upstream = "MultiDay and EventFactory exclusive end from the inclusive last day"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-multi-day-year-rollover",
+]
+
+[[ability]]
+id = "event-time-span"
+upstream = "TimeSpan and EventFactory start and end times"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-timespan-floating",
+    "testdata/conformance/events.json#event-timespan-utc-and-tzid",
+]
+
+[[ability]]
+id = "location-address"
+upstream = "Location display text and clearing the event location"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-location-plain",
+]
+
+[[ability]]
+id = "location-geography"
+upstream = "Location::withGeographicPosition and Apple structured location with title"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-location-geo",
+]
+
+[[ability]]
+id = "organizer-basic"
+upstream = "Organizer address and display name, and removing the organizer"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-organizer-basic",
+]
+
+[[ability]]
+id = "organizer-directory-and-sender"
+upstream = "Organizer directory reference and sender delegation parameter serialization"
+status = "diverged"
+reason = "Organizer DIR and SENT-BY URI parameters are enclosed in double quotes, as specified by RFC 5545."
+core = true
+tests = [
+    "conformance_test.go::TestConformanceOrganizerQuotesDirectoryAndSenderURIs",
+    "testdata/conformance/events.json#event-organizer-with-dir-and-sentby-php-reference",
+]
+
+[[ability]]
+id = "event-attendees"
+upstream = "Event::addAttendee and Event::setAttendees"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendees-minimal-and-multiple",
+]
+
+[[ability]]
+id = "attendee-user-types"
+upstream = "Attendee calendar user types including unknown"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendees-cutypes",
+]
+
+[[ability]]
+id = "attendee-role"
+upstream = "Attendee roles for required, optional and non-participating guests and the chair"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendees-roles-and-partstats",
+]
+
+[[ability]]
+id = "attendee-participation"
+upstream = "Attendee participation status enumeration and serialization"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendees-roles-and-partstats",
+]
+
+[[ability]]
+id = "attendee-members"
+upstream = "Attendee::addMember and quoted member addresses"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendee-all-params",
+]
+
+[[ability]]
+id = "attendee-delegation"
+upstream = "Attendee::addDelegatedTo, addDelegatedFrom and addSentBy"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendee-all-params",
+]
+
+[[ability]]
+id = "attendee-display-directory-language"
+upstream = "Attendee display name, directory entry and language"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendee-all-params",
+]
+
+[[ability]]
+id = "attendee-rsvp"
+upstream = "Attendee::setResponseNeededFromAttendee and RSVP serialization"
+status = "diverged"
+reason = "Attendee RSVP is emitted as TRUE when requested. An explicit false value omits the parameter, whose default is FALSE under RFC 5545."
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAttendeeOmitsFalseRSVP",
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attendee-rsvp-false-php-reference",
+    "testdata/conformance/events.json#event-attendee-all-params",
+]
+
+[[ability]]
+id = "event-categories"
+upstream = "Event::addCategory and Event::setCategories with escaped category lists"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-categories",
+]
+
+[[ability]]
+id = "event-status"
+upstream = "Event status enumeration and clearing the status"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-status-cancelled",
+    "testdata/conformance/events.json#event-status-confirmed",
+    "testdata/conformance/events.json#event-status-tentative",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-busy-status"
+upstream = "Microsoft busy and intended statuses and clearing both fields"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-ms-busy-free",
+    "testdata/conformance/events.json#event-ms-busy-busy",
+    "testdata/conformance/events.json#event-ms-busy-tentative",
+    "testdata/conformance/events.json#event-ms-busy-oof",
+    "testdata/conformance/events.json#event-unset-optional-fields",
+]
+
+[[ability]]
+id = "event-attachment-uri"
+upstream = "Attachment with a URI and optional media type"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attachments-uri-and-binary",
+]
+
+[[ability]]
+id = "event-attachment-binary"
+upstream = "Attachment with BinaryContent, BASE64 encoding and optional media type"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-attachments-uri-and-binary",
+]
+
+[[ability]]
+id = "event-alarms"
+upstream = "Event::addAlarm and ordered VALARM children"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "testdata/conformance/events.json#event-with-alarms",
+]
+
+[[ability]]
+id = "alarm-audio"
+upstream = "AlarmFactory with AudioAction"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-audio-absolute-utc",
+]
+
+[[ability]]
+id = "alarm-display"
+upstream = "AlarmFactory with DisplayAction and description"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-display-relative-start",
+]
+
+[[ability]]
+id = "alarm-email"
+upstream = "AlarmFactory with EmailAction, subject and body"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-email-absolute",
+]
+
+[[ability]]
+id = "alarm-relative-trigger"
+upstream = "RelativeTrigger related to the start or end of the occurrence"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-display-relative-start",
+    "testdata/conformance/alarms.json#alarm-display-relative-end",
+]
+
+[[ability]]
+id = "alarm-absolute-trigger"
+upstream = "AbsoluteDateTimeTrigger rendered in UTC"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-audio-absolute-utc",
+    "testdata/conformance/alarms.json#alarm-email-absolute",
+]
+
+[[ability]]
+id = "alarm-repeat"
+upstream = "Alarm::withRepeat and Alarm::withoutRepeat"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceAlarmsMatchPHP",
+    "testdata/conformance/alarms.json#alarm-repeat",
+    "testdata/conformance/alarms.json#alarm-without-repeat",
+]
+
+[[ability]]
+id = "timezone-manual"
+upstream = "TimeZone and TimeZoneTransition with manual STANDARD and DAYLIGHT observances"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceTimeZonesMatchPHP",
+    "testdata/conformance/timezones.json#timezone-manual-transitions",
+]
+
+[[ability]]
+id = "timezone-iana"
+upstream = "TimeZone::createFromPhpDateTimeZone with local start times and previous and current offsets"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceTimeZonesMatchPHP",
+    "security_test.go::TestTimeZoneEdgeCases",
+    "testdata/conformance/timezones.json#timezone-iana-europe-berlin-2020",
+    "testdata/conformance/timezones.json#timezone-iana-america-new-york-2020",
+    "testdata/conformance/timezones.json#timezone-iana-asia-kolkata-2020",
+    "testdata/conformance/timezones.json#timezone-iana-australia-lord-howe-2020",
+]
+
+[[ability]]
+id = "uid-random"
+upstream = "UniqueIdentifier::createRandom returns a random lower-case hexadecimal identifier"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceEventsMatchPHP",
+    "ical_test.go::TestRandomUIDDefaultIsNonEmptyHex",
+    "testdata/conformance/events.json#event-minimal",
+]
+
+[[ability]]
+id = "email-address"
+upstream = "EmailAddress validation and mailto URI conversion"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "testdata/conformance/validation.json#email-valid",
+    "testdata/conformance/validation.json#email-valid-plus-subdomain",
+    "testdata/conformance/validation.json#email-invalid-double-at",
+    "testdata/conformance/validation.json#email-invalid-missing-domain",
+    "testdata/conformance/validation.json#email-invalid-crlf",
+]
+
+[[ability]]
+id = "uri-validation"
+upstream = "Uri supports absolute schemes and rejects malformed URI input"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "testdata/conformance/validation.json#uri-valid-https",
+    "testdata/conformance/validation.json#uri-valid-custom-scheme",
+    "testdata/conformance/validation.json#uri-valid-ldap",
+    "testdata/conformance/validation.json#uri-valid-mailto",
+    "testdata/conformance/validation.json#uri-invalid-plain-text",
+    "testdata/conformance/validation.json#uri-invalid-crlf",
+]
+
+[[ability]]
+id = "geographic-position"
+upstream = "GeographicPosition enforces the latitude and longitude ranges"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "testdata/conformance/validation.json#geo-valid-bounds",
+    "testdata/conformance/validation.json#geo-invalid-lat-low",
+    "testdata/conformance/validation.json#geo-invalid-lat-high",
+    "testdata/conformance/validation.json#geo-invalid-lon-low",
+    "testdata/conformance/validation.json#geo-invalid-lon-high",
+]
+
+[[ability]]
+id = "date-add"
+upstream = "Date::add supports day arithmetic and rejects intervals with clock units"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformanceValidationMatchesPHP",
+    "testdata/conformance/validation.json#date-add-days",
+    "testdata/conformance/validation.json#date-add-rejects-time",
+]
+
+[[ability]]
+id = "text-value"
+upstream = "TextValue escaping of backslashes, delimiters, newlines and ASCII controls"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#text-rfc5545-example",
+    "testdata/conformance/presentation.json#text-plain",
+    "testdata/conformance/presentation.json#text-backslash",
+    "testdata/conformance/presentation.json#text-quotes-and-colon",
+    "testdata/conformance/presentation.json#text-comma-semicolon",
+    "testdata/conformance/presentation.json#text-crlf-and-controls",
+    "testdata/conformance/presentation.json#text-literal-backslash-n",
+]
+
+[[ability]]
+id = "boolean-and-integer-values"
+upstream = "BooleanValue and IntegerValue scalar rendering"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#boolean-true",
+    "testdata/conformance/presentation.json#boolean-false",
+    "testdata/conformance/presentation.json#integer-positive",
+    "testdata/conformance/presentation.json#integer-zero",
+    "testdata/conformance/presentation.json#integer-negative",
+]
+
+[[ability]]
+id = "duration-value"
+upstream = "DurationValue normalizes PHP intervals, including weeks, signed intervals and zero"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#duration-30-days",
+    "testdata/conformance/presentation.json#duration-negative-30-days",
+    "testdata/conformance/presentation.json#duration-time-hms",
+    "testdata/conformance/presentation.json#duration-negative-15-minutes",
+    "testdata/conformance/presentation.json#duration-1-week",
+    "testdata/conformance/presentation.json#duration-zero",
+]
+
+[[ability]]
+id = "date-value"
+upstream = "DateValue renders a compact calendar date"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#date-basic",
+]
+
+[[ability]]
+id = "date-time-value"
+upstream = "DateTimeValue and Timestamp render floating, UTC and timezone-local points in time"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#datetime-floating",
+    "testdata/conformance/presentation.json#datetime-utc",
+    "testdata/conformance/presentation.json#datetime-zoned-local",
+    "testdata/conformance/presentation.json#timestamp-converts-to-utc",
+]
+
+[[ability]]
+id = "date-time-factory"
+upstream = "DateTimeFactory adds TZID only for a timezone-local point in time"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#datetime-property-tzid",
+    "testdata/conformance/presentation.json#datetime-property-utc-omits-tzid",
+    "testdata/conformance/presentation.json#datetime-property-floating",
+]
+
+[[ability]]
+id = "geo-values"
+upstream = "GeoValue and AppleLocationGeoValue render coordinates to six decimals"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#geo-standard",
+    "testdata/conformance/presentation.json#geo-negative",
+    "testdata/conformance/presentation.json#apple-geo-standard",
+]
+
+[[ability]]
+id = "binary-value"
+upstream = "BinaryValue encodes the supplied bytes as Base64"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#binary-base64",
+]
+
+[[ability]]
+id = "uri-values"
+upstream = "UriValue and QuotedUriValue emit URI and quoted URI strings"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#uri-plain",
+    "testdata/conformance/presentation.json#quoted-uri",
+]
+
+[[ability]]
+id = "list-value"
+upstream = "ListValue joins values without losing escaping for individual elements"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#list-empty",
+    "testdata/conformance/presentation.json#list-escaped",
+]
+
+[[ability]]
+id = "utc-offset-value"
+upstream = "UtcOffsetValue serializes positive, negative and zero offsets in hours and minutes"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#utc-offset-zero",
+    "testdata/conformance/presentation.json#utc-offset-positive",
+    "testdata/conformance/presentation.json#utc-offset-negative",
+]
+
+[[ability]]
+id = "parameter-simple"
+upstream = "Parameter uppercases its name and renders NAME=value"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#parameter-simple",
+]
+
+[[ability]]
+id = "parameter-quoting"
+upstream = "Parameter serializes text containing delimiters"
+status = "diverged"
+reason = "Text parameters strip ASCII controls and double quotes. The serializer encloses values containing a colon, semicolon or comma in double quotes."
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "security_test.go::TestCRLFAndPropertyInjectionBlocked/strict_RFC_5545_parameter_quoting_blocks_delimiter_injection",
+    "testdata/conformance/presentation.json#parameter-colon-php-reference",
+]
+
+[[ability]]
+id = "property"
+upstream = "Property uppercases its name and includes parameters in order"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#property-simple",
+    "testdata/conformance/presentation.json#property-multiple-params",
+]
+
+[[ability]]
+id = "component"
+upstream = "Component boundaries, content lines and immutable withProperty"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "testdata/conformance/presentation.json#component-empty",
+    "testdata/conformance/presentation.json#component-with-property",
+]
+
+[[ability]]
+id = "content-line"
+upstream = "ContentLine folds CRLF lines at 75 octets without splitting UTF-8 characters"
+status = "covered"
+core = true
+tests = [
+    "conformance_test.go::TestConformancePresentationMatchesPHP",
+    "security_test.go::TestUTF8SafeFoldingBoundaries",
+    "testdata/conformance/presentation.json#content-line-short",
+    "testdata/conformance/presentation.json#content-line-exact-75",
+    "testdata/conformance/presentation.json#content-line-fold-ascii",
+    "testdata/conformance/presentation.json#content-line-fold-utf8-2byte-boundary",
+    "testdata/conformance/presentation.json#content-line-fold-utf8-4byte-boundary",
+    "testdata/conformance/presentation.json#content-line-fold-utf8-multi-lines",
+]

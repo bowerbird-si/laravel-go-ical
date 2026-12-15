@@ -193,18 +193,18 @@ func (d Duration) IsZero() bool {
 // matching Eluceo\iCal\Presentation\Component\Property\Value\DurationValue::getNormalizedDateInterval.
 func (d Duration) Normalize() (days, hours, minutes, seconds int, negative bool) {
 	base := time.Date(1970, time.January, 1, 0, 0, 0, 0, time.UTC)
-	timeDelta := time.Duration(d.Hours)*time.Hour +
-		time.Duration(d.Minutes)*time.Minute +
-		time.Duration(d.Seconds)*time.Second
+	timeSec := int64(d.Hours)*3600 + int64(d.Minutes)*60 + int64(d.Seconds)
 
 	var next time.Time
 	if d.Negative {
-		next = base.AddDate(d.Years, d.Months, d.Days).Add(timeDelta)
+		next = base.AddDate(d.Years, d.Months, d.Days)
+		next = time.Unix(next.Unix()+timeSec, 0).UTC()
 	} else {
-		next = base.AddDate(-d.Years, -d.Months, -d.Days).Add(-timeDelta)
+		next = base.AddDate(-d.Years, -d.Months, -d.Days)
+		next = time.Unix(next.Unix()-timeSec, 0).UTC()
 	}
 
-	diffSec := int64(base.Sub(next) / time.Second)
+	diffSec := base.Unix() - next.Unix()
 	if diffSec == 0 {
 		return 0, 0, 0, 0, false
 	}

@@ -1,0 +1,33 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "packages": {
+            "eluceo/ical": "2.18.0",
+            "symfony/deprecation-contracts": "v3.8.1"
+        }
+    },
+    "group": "timezones",
+    "cases": [
+        {
+            "id": "timezone-manual-transitions",
+            "out": "BEGIN:VTIMEZONE\r\nTZID:Europe/Example\r\nBEGIN:STANDARD\r\nDTSTART:20210101T000000\r\nTZNAME:EXST\r\nTZOFFSETTO:+0100\r\nTZOFFSETFROM:+0200\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:20210328T030000\r\nTZNAME:EXDT\r\nTZOFFSETTO:+0200\r\nTZOFFSETFROM:+0100\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+        },
+        {
+            "id": "timezone-iana-europe-berlin-2020",
+            "out": "BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\nBEGIN:STANDARD\r\nDTSTART:20200101T000000\r\nTZNAME:CET\r\nTZOFFSETTO:+0100\r\nTZOFFSETFROM:+0100\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:20200329T030000\r\nTZNAME:CEST\r\nTZOFFSETTO:+0200\r\nTZOFFSETFROM:+0100\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:20201025T020000\r\nTZNAME:CET\r\nTZOFFSETTO:+0100\r\nTZOFFSETFROM:+0200\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+        },
+        {
+            "id": "timezone-iana-america-new-york-2020",
+            "out": "BEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:STANDARD\r\nDTSTART:20200101T000000\r\nTZNAME:EST\r\nTZOFFSETTO:-0500\r\nTZOFFSETFROM:-0500\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:20200308T030000\r\nTZNAME:EDT\r\nTZOFFSETTO:-0400\r\nTZOFFSETFROM:-0500\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:20201101T010000\r\nTZNAME:EST\r\nTZOFFSETTO:-0500\r\nTZOFFSETFROM:-0400\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+        },
+        {
+            "id": "timezone-iana-asia-kolkata-2020",
+            "out": "BEGIN:VTIMEZONE\r\nTZID:Asia/Kolkata\r\nBEGIN:STANDARD\r\nDTSTART:20200101T000000\r\nTZNAME:IST\r\nTZOFFSETTO:+0530\r\nTZOFFSETFROM:+0530\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+        },
+        {
+            "id": "timezone-iana-australia-lord-howe-2020",
+            "out": "BEGIN:VTIMEZONE\r\nTZID:Australia/Lord_Howe\r\nBEGIN:DAYLIGHT\r\nDTSTART:20200101T000000\r\nTZNAME:+11\r\nTZOFFSETTO:+1100\r\nTZOFFSETFROM:+1100\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:20200405T013000\r\nTZNAME:+1030\r\nTZOFFSETTO:+1030\r\nTZOFFSETFROM:+1100\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:20201004T023000\r\nTZNAME:+11\r\nTZOFFSETTO:+1100\r\nTZOFFSETFROM:+1030\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+        }
+    ]
+}

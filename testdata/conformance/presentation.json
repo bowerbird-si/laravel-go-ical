@@ -1,0 +1,209 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "packages": {
+            "eluceo/ical": "2.18.0",
+            "symfony/deprecation-contracts": "v3.8.1"
+        }
+    },
+    "group": "presentation",
+    "cases": [
+        {
+            "id": "text-rfc5545-example",
+            "out": "Project XYZ Final Review\\nConference Room - 3B\\nCome Prepared."
+        },
+        {
+            "id": "text-plain",
+            "out": "Quarterly Planning"
+        },
+        {
+            "id": "text-backslash",
+            "out": "path\\\\to\\\\file"
+        },
+        {
+            "id": "text-quotes-and-colon",
+            "out": "Topic: \"Q4\" review"
+        },
+        {
+            "id": "text-comma-semicolon",
+            "out": "one\\, two\\; three"
+        },
+        {
+            "id": "text-crlf-and-controls",
+            "out": "Line 1\\nLine 2End"
+        },
+        {
+            "id": "text-literal-backslash-n",
+            "out": "Literal \\n sequence and double \\\\\\n sequence"
+        },
+        {
+            "id": "boolean-true",
+            "out": "TRUE"
+        },
+        {
+            "id": "boolean-false",
+            "out": "FALSE"
+        },
+        {
+            "id": "integer-positive",
+            "out": "123"
+        },
+        {
+            "id": "integer-zero",
+            "out": "0"
+        },
+        {
+            "id": "integer-negative",
+            "out": "-42"
+        },
+        {
+            "id": "duration-30-days",
+            "out": "P30D"
+        },
+        {
+            "id": "duration-negative-30-days",
+            "out": "-P30D"
+        },
+        {
+            "id": "duration-time-hms",
+            "out": "PT10H20M30S"
+        },
+        {
+            "id": "duration-negative-15-minutes",
+            "out": "-PT15M"
+        },
+        {
+            "id": "duration-1-week",
+            "out": "P7D"
+        },
+        {
+            "id": "duration-zero",
+            "out": "PT0S"
+        },
+        {
+            "id": "date-basic",
+            "out": "20301224"
+        },
+        {
+            "id": "datetime-floating",
+            "out": "20260615T093000"
+        },
+        {
+            "id": "datetime-utc",
+            "out": "20260615T093000Z"
+        },
+        {
+            "id": "datetime-zoned-local",
+            "out": "20260615T093000"
+        },
+        {
+            "id": "timestamp-converts-to-utc",
+            "out": "20260615T093000Z"
+        },
+        {
+            "id": "datetime-property-tzid",
+            "out": "DTSTART;TZID=Europe/Berlin:20260122T111213"
+        },
+        {
+            "id": "datetime-property-utc-omits-tzid",
+            "out": "DTSTART:20261225T232900Z"
+        },
+        {
+            "id": "datetime-property-floating",
+            "out": "DTSTART:20260501T080000"
+        },
+        {
+            "id": "geo-standard",
+            "out": "51.333333;7.050000"
+        },
+        {
+            "id": "geo-negative",
+            "out": "-33.868820;-151.209295"
+        },
+        {
+            "id": "apple-geo-standard",
+            "out": "geo:51.333333,7.050000"
+        },
+        {
+            "id": "binary-base64",
+            "out": "SGVsbG8gV29ybGQh"
+        },
+        {
+            "id": "uri-plain",
+            "out": "https://example.org/calendarevent"
+        },
+        {
+            "id": "quoted-uri",
+            "out": "\"mailto:alice@example.com\""
+        },
+        {
+            "id": "list-empty",
+            "out": ""
+        },
+        {
+            "id": "list-escaped",
+            "out": "Alpha,Beta\\,Gamma,semi\\;colon:"
+        },
+        {
+            "id": "utc-offset-zero",
+            "out": "+0000"
+        },
+        {
+            "id": "utc-offset-positive",
+            "out": "+0120"
+        },
+        {
+            "id": "utc-offset-negative",
+            "out": "-0330"
+        },
+        {
+            "id": "parameter-simple",
+            "out": "TEST=lorem ipsum"
+        },
+        {
+            "id": "parameter-colon-php-reference",
+            "out": "CN=Team: Core"
+        },
+        {
+            "id": "property-simple",
+            "out": "SUMMARY:Standup"
+        },
+        {
+            "id": "property-multiple-params",
+            "out": "LOREM;TEST=value;TEST2=value2:Ipsum"
+        },
+        {
+            "id": "component-empty",
+            "out": "BEGIN:VEVENT\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "component-with-property",
+            "out": "BEGIN:VEVENT\r\nTEST:value\r\nX-CUSTOM:value2\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "content-line-short",
+            "out": "BEGIN:VEVENT\r\n"
+        },
+        {
+            "id": "content-line-exact-75",
+            "out": "SUMMARY:1234567890123456789012345678901234567890123456789012345678901234567\r\n"
+        },
+        {
+            "id": "content-line-fold-ascii",
+            "out": "SOMEPROPERTY:somesuperduperlongvaluethatneedstoobefoldedbecauseitistoolongt\r\n obedisplayedinasingleline\r\n"
+        },
+        {
+            "id": "content-line-fold-utf8-2byte-boundary",
+            "out": "SUMMARY:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n éXYZ\r\n"
+        },
+        {
+            "id": "content-line-fold-utf8-4byte-boundary",
+            "out": "SUMMARY:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n 😀XYZ\r\n"
+        },
+        {
+            "id": "content-line-fold-utf8-multi-lines",
+            "out": "DESCRIPTION:😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\r\n 😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\r\n 😀😀😀😀😀😀😀\r\n"
+        }
+    ]
+}

@@ -3,7 +3,6 @@ package laravelical
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"go.laravel.com/web"
@@ -302,6 +301,35 @@ func formatContentDisposition(disposition, filename string) string {
 	if !needsExt {
 		return fmt.Sprintf(`%s; filename="%s"`, disposition, fallback)
 	}
-	encoded := strings.ReplaceAll(url.PathEscape(filename), "+", "%20")
+	encoded := encodeRFC5987(filename)
 	return fmt.Sprintf(`%s; filename="%s"; filename*=UTF-8''%s`, disposition, fallback, encoded)
+}
+
+func encodeRFC5987(s string) string {
+	const hexDigits = "0123456789ABCDEF"
+	var b strings.Builder
+	b.Grow(len(s) * 2)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if isRFC5987AttrChar(c) {
+			b.WriteByte(c)
+			continue
+		}
+		b.WriteByte('%')
+		b.WriteByte(hexDigits[c>>4])
+		b.WriteByte(hexDigits[c&0x0f])
+	}
+	return b.String()
+}
+
+func isRFC5987AttrChar(c byte) bool {
+	if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+		return true
+	}
+	switch c {
+	case '!', '#', '$', '&', '+', '-', '.', '^', '_', '`', '|', '~':
+		return true
+	default:
+		return false
+	}
 }

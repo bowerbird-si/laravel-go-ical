@@ -1,5 +1,5 @@
 tagline = "Go port of eluceo/ical: RFC 5545 iCalendar domain model, presentation renderer, and Laravel response and mail helpers."
-lead = "Generates RFC 5545 iCalendar documents matching eluceo/ical 2.18.0 with a stdlib-only Go core, UTF-8-safe 75-octet folding, VTIMEZONE transition generation, strict parameter quoting, CRLF injection guards, and Laravel for Go HTTP response and mail attachment helpers."
+lead = "Generates RFC 5545 iCalendar documents matching eluceo/ical 2.18.0 with a stdlib-only Go core, UTF-8-safe 75-octet folding, VTIMEZONE transition generation, strict parameter quoting, CRLF injection guards, and Laravel for Go HTTP response and mail attachment helpers. Verified against 109 PHP-generated fixtures."
 install = "go get github.com/bowerbird-si/laravel-go-ical"
 
 [[feature]]

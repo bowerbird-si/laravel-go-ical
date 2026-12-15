@@ -1,0 +1,121 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "packages": {
+            "eluceo/ical": "2.18.0",
+            "symfony/deprecation-contracts": "v3.8.1"
+        }
+    },
+    "group": "events",
+    "cases": [
+        {
+            "id": "event-minimal",
+            "out": "BEGIN:VEVENT\r\nUID:event-minimal-1\r\nDTSTAMP:20260110T112233Z\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-last-modified",
+            "out": "BEGIN:VEVENT\r\nUID:event-mod-1\r\nDTSTAMP:20260110T112233Z\r\nLAST-MODIFIED:20260109T101122Z\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-summary-description-html-url",
+            "out": "BEGIN:VEVENT\r\nUID:event-text-1\r\nDTSTAMP:20260110T112233Z\r\nSUMMARY:Release Review\\; Team A\\, Q1\r\nDESCRIPTION:Agenda:\\n1. Status\\n2. Risks\r\nX-ALT-DESC;FMTTYPE=text/html:<p>Agenda: <strong>Status</strong></p>\r\nURL:https://example.org/events/release-review\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-unset-optional-fields",
+            "out": "BEGIN:VEVENT\r\nUID:event-unset-1\r\nDTSTAMP:20260110T112233Z\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-single-day",
+            "out": "BEGIN:VEVENT\r\nUID:event-single-day-1\r\nDTSTAMP:20260110T112233Z\r\nDTSTART;VALUE=DATE:20301224\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-multi-day-year-rollover",
+            "out": "BEGIN:VEVENT\r\nUID:event-multi-day-1\r\nDTSTAMP:20260110T112233Z\r\nDTSTART;VALUE=DATE:20301230\r\nDTEND;VALUE=DATE:20310101\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-timespan-floating",
+            "out": "BEGIN:VEVENT\r\nUID:event-span-float-1\r\nDTSTAMP:20260110T112233Z\r\nDTSTART:20301224T121500\r\nDTEND:20301224T134500\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-timespan-utc-and-tzid",
+            "out": "BEGIN:VEVENT\r\nUID:event-span-tz-1\r\nDTSTAMP:20260110T112233Z\r\nDTSTART;TZID=Europe/Berlin:20260615T100000\r\nDTEND:20260615T113000Z\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-location-plain",
+            "out": "BEGIN:VEVENT\r\nUID:event-loc-plain-1\r\nDTSTAMP:20260110T112233Z\r\nLOCATION:Conference Room 3B\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-location-geo",
+            "out": "BEGIN:VEVENT\r\nUID:event-loc-geo-1\r\nDTSTAMP:20260110T112233Z\r\nLOCATION:100 Main Plaza\r\nGEO:51.333333;7.050000\r\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=100 Main Plaza;X-APPLE-RADI\r\n US=49;X-TITLE=Example Hall:geo:51.333333,7.050000\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-organizer-basic",
+            "out": "BEGIN:VEVENT\r\nUID:event-org-basic-1\r\nDTSTAMP:20260110T112233Z\r\nORGANIZER;CN=Jane Van Placeholder:mailto:organizer@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-organizer-with-dir-and-sentby-php-reference",
+            "out": "BEGIN:VEVENT\r\nUID:event-org-full-1\r\nDTSTAMP:20260110T112233Z\r\nORGANIZER;CN=Jane Van Placeholder;DIR=example://directory-entry;SENT-BY=mai\r\n lto:delegate@example.com:mailto:organizer@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attendees-minimal-and-multiple",
+            "out": "BEGIN:VEVENT\r\nUID:event-att-multi-1\r\nDTSTAMP:20260110T112233Z\r\nATTENDEE:mailto:alice@example.com\r\nATTENDEE:mailto:bob@example.net\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attendees-cutypes",
+            "out": "BEGIN:VEVENT\r\nUID:event-att-cutype-1\r\nDTSTAMP:20260110T112233Z\r\nATTENDEE;CUTYPE=INDIVIDUAL:mailto:u1@example.com\r\nATTENDEE;CUTYPE=GROUP:mailto:u2@example.com\r\nATTENDEE;CUTYPE=RESOURCE:mailto:u3@example.com\r\nATTENDEE;CUTYPE=ROOM:mailto:u4@example.com\r\nATTENDEE;CUTYPE=UNKNOWN:mailto:u5@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attendees-roles-and-partstats",
+            "out": "BEGIN:VEVENT\r\nUID:event-att-role-1\r\nDTSTAMP:20260110T112233Z\r\nATTENDEE;ROLE=CHAIR;PARTSTAT=ACCEPTED:mailto:r1@example.com\r\nATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION:mailto:r2@example.com\r\nATTENDEE;ROLE=OPT-PARTICIPANT;PARTSTAT=TENTATIVE:mailto:r3@example.com\r\nATTENDEE;ROLE=NON-PARTICIPANT;PARTSTAT=DECLINED:mailto:r4@example.com\r\nATTENDEE;PARTSTAT=DELEGATED:mailto:r5@example.com\r\nATTENDEE;PARTSTAT=COMPLETED:mailto:r6@example.com\r\nATTENDEE;PARTSTAT=IN-PROCESS:mailto:r7@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attendee-all-params",
+            "out": "BEGIN:VEVENT\r\nUID:event-att-all-1\r\nDTSTAMP:20260110T112233Z\r\nATTENDEE;CUTYPE=INDIVIDUAL;MEMBER=\"mailto:team@example.com\",\"mailto:eng@exa\r\n mple.net\";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;DELEGATED-T\r\n O=\"mailto:bob@example.com\",\"mailto:carol@example.com\";DELEGATED-FROM=\"mail\r\n to:dave@example.com\";SENT-BY=\"mailto:assistant@example.com\";CN=Alice Examp\r\n le;DIR=\"ldap://example.com:6666/o=Example%20Org,c=US???(cn=Alice%20Example\r\n )\";LANGUAGE=en-US:mailto:alice@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attendee-rsvp-false-php-reference",
+            "out": "BEGIN:VEVENT\r\nUID:event-att-rsvp-false-1\r\nDTSTAMP:20260110T112233Z\r\nATTENDEE;RSVP=TRUE:mailto:alice@example.com\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-categories",
+            "out": "BEGIN:VEVENT\r\nUID:event-cat-1\r\nDTSTAMP:20260110T112233Z\r\nCATEGORIES:Engineering,Planning\\, Q2,Ops\\;Infra\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-status-cancelled",
+            "out": "BEGIN:VEVENT\r\nUID:event-status-c\r\nDTSTAMP:20260110T112233Z\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-status-confirmed",
+            "out": "BEGIN:VEVENT\r\nUID:event-status-f\r\nDTSTAMP:20260110T112233Z\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-status-tentative",
+            "out": "BEGIN:VEVENT\r\nUID:event-status-t\r\nDTSTAMP:20260110T112233Z\r\nSTATUS:TENTATIVE\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-ms-busy-free",
+            "out": "BEGIN:VEVENT\r\nUID:event-ms-free\r\nDTSTAMP:20260110T112233Z\r\nX-MICROSOFT-CDO-BUSYSTATUS:FREE\r\nX-MICROSOFT-CDO-INTENDEDSTATUS:FREE\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-ms-busy-busy",
+            "out": "BEGIN:VEVENT\r\nUID:event-ms-busy\r\nDTSTAMP:20260110T112233Z\r\nX-MICROSOFT-CDO-BUSYSTATUS:BUSY\r\nX-MICROSOFT-CDO-INTENDEDSTATUS:BUSY\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-ms-busy-tentative",
+            "out": "BEGIN:VEVENT\r\nUID:event-ms-tentative\r\nDTSTAMP:20260110T112233Z\r\nX-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE\r\nX-MICROSOFT-CDO-INTENDEDSTATUS:TENTATIVE\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-ms-busy-oof",
+            "out": "BEGIN:VEVENT\r\nUID:event-ms-oof\r\nDTSTAMP:20260110T112233Z\r\nX-MICROSOFT-CDO-BUSYSTATUS:OOF\r\nX-MICROSOFT-CDO-INTENDEDSTATUS:OOF\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-attachments-uri-and-binary",
+            "out": "BEGIN:VEVENT\r\nUID:event-attach-1\r\nDTSTAMP:20260110T112233Z\r\nATTACH;FMTTYPE=text/plain:https://example.com/document.txt\r\nATTACH:https://example.com/notes.pdf\r\nATTACH;FMTTYPE=text/plain;ENCODING=BASE64;VALUE=BINARY:SGVsbG8gV29ybGQh\r\nATTACH;ENCODING=BASE64;VALUE=BINARY:AQIDBA==\r\nEND:VEVENT\r\n"
+        },
+        {
+            "id": "event-with-alarms",
+            "out": "BEGIN:VEVENT\r\nUID:event-alarms-1\r\nDTSTAMP:20260110T112233Z\r\nSUMMARY:Sync\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Starts soon\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nBEGIN:VALARM\r\nACTION:AUDIO\r\nTRIGGER;RELATED=END:-PT5M\r\nREPEAT:2\r\nDURATION:PT5M\r\nEND:VALARM\r\nEND:VEVENT\r\n"
+        }
+    ]
+}

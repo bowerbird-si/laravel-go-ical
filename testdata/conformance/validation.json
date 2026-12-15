@@ -1,0 +1,142 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5",
+        "packages": {
+            "eluceo/ical": "2.18.0",
+            "symfony/deprecation-contracts": "v3.8.1"
+        }
+    },
+    "group": "validation",
+    "cases": [
+        {
+            "id": "email-valid",
+            "out": {
+                "ok": true,
+                "email": "alice@example.com",
+                "uri": "mailto:alice@example.com"
+            }
+        },
+        {
+            "id": "email-valid-plus-subdomain",
+            "out": {
+                "ok": true,
+                "email": "jane.placeholder+cal@events.example.org",
+                "uri": "mailto:jane.placeholder+cal@events.example.org"
+            }
+        },
+        {
+            "id": "email-invalid-double-at",
+            "out": {
+                "ok": false,
+                "error": "example@example@example.com is no valid e-mail address"
+            }
+        },
+        {
+            "id": "email-invalid-missing-domain",
+            "out": {
+                "ok": false,
+                "error": "alice@ is no valid e-mail address"
+            }
+        },
+        {
+            "id": "email-invalid-crlf",
+            "out": {
+                "ok": false,
+                "error": "alice@example.com\r\nSUMMARY:Injected is no valid e-mail address"
+            }
+        },
+        {
+            "id": "uri-valid-https",
+            "out": {
+                "ok": true,
+                "uri": "https://example.org/events/2026"
+            }
+        },
+        {
+            "id": "uri-valid-custom-scheme",
+            "out": {
+                "ok": true,
+                "uri": "example://directory-entry"
+            }
+        },
+        {
+            "id": "uri-valid-ldap",
+            "out": {
+                "ok": true,
+                "uri": "ldap://example.com:6666/o=Example%20Org,c=US???(cn=Jane%20Placeholder)"
+            }
+        },
+        {
+            "id": "uri-valid-mailto",
+            "out": {
+                "ok": true,
+                "uri": "mailto:alice@example.com"
+            }
+        },
+        {
+            "id": "uri-invalid-plain-text",
+            "out": {
+                "ok": false,
+                "error": "not-a-valid-uri is no valid URI"
+            }
+        },
+        {
+            "id": "uri-invalid-crlf",
+            "out": {
+                "ok": false,
+                "error": "https://example.com/a\r\nSUMMARY:Injected is no valid URI"
+            }
+        },
+        {
+            "id": "geo-valid-bounds",
+            "out": {
+                "ok": true,
+                "latitude": 90,
+                "longitude": -180
+            }
+        },
+        {
+            "id": "geo-invalid-lat-low",
+            "out": {
+                "ok": false,
+                "error": "The geographical latitude must be a value between -90 and 90 degrees. '-91' was given."
+            }
+        },
+        {
+            "id": "geo-invalid-lat-high",
+            "out": {
+                "ok": false,
+                "error": "The geographical latitude must be a value between -90 and 90 degrees. '91' was given."
+            }
+        },
+        {
+            "id": "geo-invalid-lon-low",
+            "out": {
+                "ok": false,
+                "error": "The geographical longitude must be a value between -180 and 180 degrees. '-181' was given."
+            }
+        },
+        {
+            "id": "geo-invalid-lon-high",
+            "out": {
+                "ok": false,
+                "error": "The geographical longitude must be a value between -180 and 180 degrees. '181' was given."
+            }
+        },
+        {
+            "id": "date-add-days",
+            "out": {
+                "ok": true,
+                "date": "20280301"
+            }
+        },
+        {
+            "id": "date-add-rejects-time",
+            "out": {
+                "ok": false,
+                "error": "Cannot add time interval to a date."
+            }
+        }
+    ]
+}
