@@ -23,7 +23,7 @@ title = "Streaming feeds and custom properties"
 text = "Stream large calendars lazily with EventsGenerator and attach RRULE, EXDATE, TRANSP, or X-* properties through factory customizer hooks."
 
 [[feature]]
-title = "Laravel for Go v0.3.0 adapter"
+title = "Laravel for Go v0.4.0 adapter"
 text = "laravelical provides text/calendar HTTP responses, safe RFC 6266 downloads, and go.laravel.com/mail invite attachments with iTIP methods."
 
 [[example]]

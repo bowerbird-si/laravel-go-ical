@@ -5,7 +5,7 @@ Install `laravel-go-ical` in a Go 1.27 or newer project to generate RFC 5545 `.i
 ## Prerequisites
 
 - Go 1.27 or newer.
-- Optional: Laravel for Go (`go.laravel.com v0.3.0`) if you import the `laravelical` adapter package. The root `ical` package uses only the Go standard library.
+- Optional: Laravel for Go (`go.laravel.com v0.4.0`) if you import the `laravelical` adapter package. The root `ical` package uses only the Go standard library.
 
 ## Install
 
