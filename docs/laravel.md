@@ -1,6 +1,6 @@
 # Laravel integration
 
-Serve `text/calendar` HTTP responses, RFC 6266 file downloads, and `go.laravel.com/mail` calendar invite attachments from Laravel for Go v0.3.0 applications.
+Serve `text/calendar` HTTP responses, RFC 6266 file downloads, and `go.laravel.com/mail` calendar invite attachments from Laravel for Go v0.7.0 applications.
 
 ## Package registration
 
@@ -68,4 +68,4 @@ All validation failures wrap `ical.ErrInvalidArgument`, so handlers can inspect 
 
 ## Platform support
 
-The framework-free core package (`github.com/bowerbird-si/laravel-go-ical`) builds and passes tests on both 64-bit and 32-bit (`GOARCH=386`) targets. The `laravelical` adapter imports `go.laravel.com v0.3.0`, which targets 64-bit platforms.
+The framework-free core package (`github.com/bowerbird-si/laravel-go-ical`) builds and passes tests on both 64-bit and 32-bit (`GOARCH=386`) targets. The `laravelical` adapter imports `go.laravel.com v0.7.0`, which targets 64-bit platforms.
